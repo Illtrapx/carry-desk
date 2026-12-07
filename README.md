@@ -1,98 +1,95 @@
 # Carry Desk
 
-**Cross-venue funding carry for perpetuals, net of fees, from CoinMarketCap derivatives data.**
+Compare perpetual funding across Binance, Bybit and Hyperliquid. Carry Desk pairs a long position on one exchange with a short on another, estimates the return after opening and closing fees, and tracks how long the same pair has stayed positive.
 
-Perp funding differs between exchanges. Long where funding is low, short where it is high, and
-you collect the difference while staying market-neutral. Most screeners stop at the raw rate gap.
-Carry Desk subtracts what it actually costs to get in and out, and tells you how long you must
-hold before the trade pays for itself.
+## Run it
 
-It has two views of the same math:
+Use Python 3.9 or newer from the repository root. All commands use the standard library. Start with the labelled synthetic fixture, which needs no credentials.
 
-- `scan`: best long/short venue pair per coin, gross APR, **net return after fees**, breakeven hours.
-- `farm`: **cost in USD to generate $1M of traded volume** with a hedged pair. Useful for anyone
-  farming points or volume on perp venues, where fees and funding drag decide what is worth doing.
-
-## Quick start
-
-```bash
-export CMC_PRO_API_KEY=...          # your own key; never commit it
-python3 -m carrydesk probe          # FIRST: check raw funding/fee units on live data
-python3 -m carrydesk scan           # best carry, held 72h
-python3 -m carrydesk farm           # cheapest volume, 4h per cycle
-python3 -m carrydesk scan --demo    # synthetic data, no key needed
+```sh
 python3 -m unittest discover -s tests
+python3 -m carrydesk scan --demo
+python3 -m carrydesk serve --demo
 ```
 
-Python 3.9+, standard library only.
+Open [the dashboard](http://127.0.0.1:8000) and stop it with Ctrl-C. For live data, set `CMC_PRO_API_KEY` through your shell or secret manager. In Bash or zsh, this prompt keeps the value out of shell history.
 
-## Method
-
-Long on venue `a`, short on venue `b`. Positive funding means shorts are paid.
-
-```
-hourly_rate(v) = funding_rate(v) / funding_interval_hours(v)
-spread_per_hour = hourly_rate(b) - hourly_rate(a)
-fees            = 2 * (fee(a) + fee(b))          # both legs opened and closed once
-net_over_hold   = spread_per_hour * hold_hours - fees
-breakeven_hours = fees / spread_per_hour
-cost_per_$1M    = -net_over_hold / 4 * 1e6       # one cycle trades 4x notional
-capacity        = 1% of the smaller open interest of the two venues
+```sh
+printf 'CMC key (hidden) '
+read -rs CMC_PRO_API_KEY
+export CMC_PRO_API_KEY
+printf '\n'
+python3 -m carrydesk probe --coin BTC
+python3 -m carrydesk scan --hold 72 --top 20
+python3 -m carrydesk farm --hold 4 --maker
+python3 -m carrydesk serve
 ```
 
-Sanity check (unit-tested): zero funding spread and 5 bps taker fees cost $500 per $1M of volume.
+The dashboard refreshes every minute. Switch between Carry and Farm, change the hold time, or compare maker and taker fees. [The JSON feed](http://127.0.0.1:8000/api/opps?mode=carry&hold=72&fees=taker) accepts `mode=carry|farm`, `hold` in hours and `fees=maker|taker`. Views share a cached market snapshot. A dashboard poll records the 72-hour taker baseline once per refresh. Changing a control only recalculates the current estimate.
 
-## CMC API endpoints used
+## Data flow
 
-| Endpoint | Used for |
+```text
+CMC derivatives API --> cmc.py -------------------> evidence/
+                          |
+Native interval feeds ----+--> cli.load --> engine.rank
+                                                |
+                     +--------------------------+------------------+
+                     |                          |                  |
+                  scan / farm               dashboard            watch
+                     |                          |                  |
+                     | scan only                | baseline         | poll
+                     v                          v                  v
+snapshots/*.json --> store.py <-----------------+------------------+
+                        |                                          |
+                     history.db ----> positive streaks --------> alert gate
+                                                                   |
+                                                           stdout / Telegram
+```
+
+## Watch and history
+
+```sh
+python3 -m carrydesk watch --once --min-persist 1
+python3 -m carrydesk watch --interval 60 --alert-net 0.001 --min-capacity 10000 --min-persist 2 --cooldown 3600
+```
+
+Both commands read live markets, record observations and print qualifying alerts locally. `--alert-net` is a fraction over the 72-hour hold, so `0.001` means 0.1% after taker fees. Capacity is USD per leg. Thresholds include equality. An alert requires all three thresholds. Cooldown is in seconds per coin and directed venue pair, resets on restart and starts after successful delivery or a dry-run print.
+
+For actual delivery, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in the environment and run `python3 -m carrydesk watch --live`. The default thresholds match the second example. Ctrl-C stops the loop.
+
+`store.py` imports epoch-named `snapshots/*.json` from earlier scans, then records live scans in the ignored SQLite file `history.db`. A timestamp identifies a single poll, even on reimport. A streak counts consecutive positive net returns for the same coin, long venue and short venue. A missing pair, an empty scan, a nonpositive result or a gap longer than twice the median polling interval breaks the streak. Stable hours measure elapsed time from the first positive poll to the latest. A single observation spans zero hours.
+
+The CLI, dashboard and watcher share history. A narrower scan, a different hold time or a change in polling cadence can change streaks. Use consistent settings for comparable observations. Farm calculations and the dashboard demo skip live history.
+
+## Reading the estimates
+
+```text
+hourly rate   = venue funding rate / settlement interval in hours
+spread        = short hourly rate - long hourly rate
+fees          = 2 * (long fee + short fee)
+net           = spread * hold hours - fees
+breakeven     = fees / spread, for a positive spread
+cost per $1M  = -net * 1,000,000 / 4
+capacity      = 1% of the smaller USD open interest
+```
+
+Opening and closing both legs generates four times the per-leg notional in traded volume. A negative Farm cost means estimated funding exceeds fees. Gross APR annualizes the current spread without compounding. The CLI and watcher use liquidity floors of $2 million in open interest and $5 million in daily volume. The dashboard includes thin markets and marks gross APR above 500% or capacity below $10,000 as suspect. A missing selected fee triggers a visible 5 basis point fallback for that venue.
+
+## What the data supports
+
+| CoinMarketCap endpoint | Use |
 |---|---|
-| `/v5/exchange/derivatives/list` | top derivatives venues, maker/taker fees |
-| `/v5/exchange/derivatives/market-pairs/list/latest` | per-venue perp markets: funding rate, open interest, volume, price |
-| `/v5/cryptocurrency/derivatives/market-pairs/list/latest` | `probe`: one coin across all venues (CEX and DEX) |
+| `/v5/exchange/derivatives/list` | Venue fee schedules |
+| `/v5/exchange/derivatives/market-pairs/list/latest` | Perpetual funding, USD open interest and volume by exchange |
+| `/v5/cryptocurrency/derivatives/market-pairs/list/latest` | Probe and calibration across venues for one asset |
 
-Every real call is saved to `evidence/` (request, status, credit count, trimmed response; the API
-key is never written). `evidence/calls.log` is the call history.
+The [CMC derivatives API](https://coinmarketcap.com/api/documentation/pro-api-reference/derivatives/) gives centralized and decentralized venues a common format. A single market request covers many contracts. [Saved calls](evidence/calls.log) show request parameters and credits. The [evidence directory](evidence/) contains trimmed successful responses. The parser converts fee percentage points to fractions and selects the USD quote explicitly.
 
-## Live data verification
+**Funding intervals.** CMC returns a rate without a settlement interval. Run `python3 -m carrydesk calibrate` to sample native feeds and compare timestamp-matched rates with CMC. The [calibration report](docs/FUNDING_CALIBRATION.md) shows that the sampled contracts tracked their native settlement periods. Each scan checks the interval again. Default rankings only use verified contracts at the expected venue period, hourly for Hyperliquid and every eight hours for Binance and Bybit. A missing feed or an unusual interval excludes that contract. The CLI's `--include-uncertain` option explicitly opts into flagged estimates. The `--exchanges` option selects a volume-ranked venue list, which can omit verified venues.
 
-- **Funding rates use the native contract period on the three sampled venues.**
-  Run `python3 -m carrydesk calibrate` with the CMC key set. It samples public venue data
-  for three minutes, then requests BTC, ETH, SOL, XRP, DOGE and HYPE perpetuals from CMC.
-  All 18 signed ratios fit 1 within 20% with timestamps at most 20 seconds apart. Binance
-  HYPE/USDT matched its four-hour rate exactly. Hyperliquid's hourly ratios ranged from
-  0.887 to 1.0035. [Timestamped calibration](docs/FUNDING_CALIBRATION.md)
-- Live scans check native periods for matching contracts on Binance, Bybit and Hyperliquid.
-  Rankings divide the CMC rate by that period. Contracts with a missing interval or a
-  period outside the venue default (1h on Hyperliquid, 8h on Binance and Bybit) are marked
-  **interval uncertain** and excluded by default. This includes venues without a native
-  interval feed. `--include-uncertain` shows estimates using the observed interval when
-  available and the venue default otherwise. `--intervals` supplies an explicit venue-level
-  calculation override. [Binance funding adjustments](https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/Get-Funding-Rate-Info) · [Bybit tickers](https://bybit-exchange.github.io/docs/v5/market/tickers) · [Hyperliquid funding](https://hyperliquid.gitbook.io/hyperliquid-docs/trading/funding)
-- **Fees use percentage points.** CMC returned `0.02` maker and `0.05` taker for OKX,
-  matching OKX's published 0.02% and 0.05%. The parser divides the fields by 100 before
-  calculating the round-trip cost. [OKX trading fee rules](https://www.okx.com/help/trading-fee-rules-faq)
-- **Open interest and 24h volume are currency-converted notionals.** A live Binance
-  `convert=USD,EUR` response returned BTC/USDT open interest of about $5.365B and €4.943B,
-  and 24h volume of about $21.345B and €19.664B. The parser selects the entry tagged USD.
-  The request and response sample are in [evidence/](evidence/).
+**History.** These endpoints provide latest quotes without a funding-history endpoint. Local observations make persistence measurable from collection time onward. Historical gaps cannot be reconstructed from a current quote.
 
-## Limits
+**Limits.** Future rates, slippage, order-book depth, liquidation, stablecoin basis, VIP tiers and rebates can all change realized returns. Maker estimates assume fills. The capacity estimate is a liquidity proxy. The dashboard takes up to 200 ranked pairs and the CLI records the rows selected by `--top`.
 
-- Funding is a snapshot (CMC's derivatives endpoints are latest-only, cached 60 seconds). Rates
-  move; the ranking shows today's edge, not a forecast.
-- No order-book depth, so slippage is not modelled. Open interest and volume floors are the proxy.
-- Venue-level base fees only; VIP tiers and rebates are not modelled.
-- Venues quote in different stablecoins (USDT, USDC); collateral basis is ignored.
-
-## Where the API helped and where it got in the way
-
-- One call per venue returns every perp with funding, open interest and volume, so a scan across
-  8 venues costs only a handful of credits.
-- Covers CEX and DEX venues through the same schema (`center_type` filter).
-- No funding interval field, no funding history, and no order-book depth in the derivatives
-  endpoints. History would turn this from a snapshot into a persistence-aware signal.
-
-## Roadmap
-
-Dashboard, Telegram alerts when net carry crosses a threshold, and an MCP tool
-(`best_carry(coin)`) so agents can query the ranking.
+See the [submission and demo script](docs/SUBMISSION.md).
