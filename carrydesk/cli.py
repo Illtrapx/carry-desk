@@ -3,8 +3,11 @@ import argparse
 import json
 import math
 import sys
+import tempfile
+import time
+from pathlib import Path
 
-from . import calibrate, engine, sample
+from . import calibrate, engine, sample, store
 from .cmc import CMC
 
 
@@ -49,10 +52,17 @@ def run(args, farm):
     opps = engine.rank(perps, fees, hold_hours=args.hold, top=args.top, intervals=intervals,
                        min_oi=args.min_oi, min_vol=args.min_vol, min_capacity=args.min_capacity,
                        maker=args.maker, include_uncertain=args.include_uncertain)
+    rows = engine.opportunity_rows(opps)
     if args.json:
-        rows = [{k: (None if isinstance(v, float) and math.isinf(v) else v) for k, v in o.__dict__.items()}
-                for o in opps]
-        json.dump(rows, open(args.json, "w"), indent=2)
+        write_snapshot(Path(args.json), rows, args.demo)
+    if not farm and not args.demo:
+        timestamp = time.time()
+        if args.json:
+            path = Path(args.json).resolve()
+            if path.parent == store.SNAPSHOT_DIR and path.stem.isascii() and path.stem.isdecimal():
+                timestamp = int(path.stem)
+        with store.History() as history:
+            history.record(timestamp, rows)
     if farm:
         print(f"Cheapest way to generate $1M of volume (hold {args.hold:g}h per cycle, "
               f"{'maker' if args.maker else 'taker'} fees)\n")
@@ -73,6 +83,20 @@ def run(args, farm):
             print(f"{o.coin} ({o.long_ex}/{o.short_ex}): interval uncertain")
     if any(o.fee_assumed for o in opps):
         print("\n* fee not reported by CMC for a venue; 5 bps taker assumed")
+
+
+def write_snapshot(path, rows, demo):
+    """Publish complete JSON files so a simultaneous backfill never sees a partial poll."""
+    if demo:
+        rows = [{**row, "demo": True} for row in rows]
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as file:
+        temporary_path = Path(file.name)
+        try:
+            json.dump(rows, file, indent=2, allow_nan=False)
+            file.close()
+            temporary_path.replace(path)
+        finally:
+            temporary_path.unlink(missing_ok=True)
 
 
 def probe(args):

@@ -57,6 +57,15 @@ class Opp:
     interval_uncertain: bool = False
 
 
+def opportunity_rows(opps):
+    """Keep field names stable and serialize non-finite values as JSON nulls."""
+    return [
+        {key: (None if isinstance(value, float) and not math.isfinite(value) else value)
+         for key, value in vars(opp).items()}
+        for opp in opps
+    ]
+
+
 def parse_market_pairs(data, native_intervals=None):
     """CMC derivative market_pairs (by exchange OR by crypto) -> usable stable-quoted perps."""
     out = []
