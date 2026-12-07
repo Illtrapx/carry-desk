@@ -91,11 +91,13 @@ class History:
                 logging.warning("Skipping snapshot %s (%s)", path.name, type(exc).__name__)
 
     def record(self, timestamp, rows):
-        """Store one scan atomically, including empty scans. A timestamp is immutable."""
+        """Store one nonempty scan atomically. A timestamp is immutable."""
         if not math.isfinite(timestamp) or timestamp < 0 or timestamp >= 2**53:
             raise ValueError("Invalid snapshot timestamp")
         if not isinstance(rows, list):
             raise ValueError("Expected an array of opportunity rows")
+        if not rows:
+            return
         pairs = {}
         for row in rows:
             pair = (row["coin"], row["long_ex"], row["short_ex"])
@@ -122,7 +124,9 @@ class History:
         collector = "is_collector = 1" if "is_collector" in columns else LEGACY_COLLECTOR
         timestamps = [
             ts for ts, in self.db.execute(
-                f"SELECT timestamp FROM snapshots WHERE {collector} ORDER BY timestamp DESC"
+                f"""SELECT timestamp FROM snapshots WHERE {collector}
+                    AND EXISTS (SELECT 1 FROM opportunities WHERE opportunities.timestamp = snapshots.timestamp)
+                    ORDER BY timestamp DESC"""
             )
         ]
         if not timestamps:

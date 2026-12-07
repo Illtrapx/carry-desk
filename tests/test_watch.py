@@ -66,7 +66,7 @@ class WatchTests(unittest.TestCase):
         with patch("sys.argv", ["carrydesk", "watch", "--once", "--min-persist", "1"]), \
                 patch.dict("os.environ", {"CMC_PRO_API_KEY": "test", "TELEGRAM_BOT_TOKEN": "test",
                                           "TELEGRAM_CHAT_ID": "test"}), \
-                patch("carrydesk.cli.load", side_effect=sample.build), \
+                patch("carrydesk.cli.load", return_value=sample.build()), \
                 patch("carrydesk.store.History", return_value=history), \
                 patch("carrydesk.watch.urlopen") as sender, redirect_stdout(io.StringIO()) as output:
             cli.main()

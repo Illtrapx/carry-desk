@@ -46,14 +46,15 @@ class HistoryTests(unittest.TestCase):
         with History(self.db, self.snapshots) as history:
             self.assertEqual(history.persistence()[BTC], Persistence(2, 0.5))
 
-    def test_pair_change_breaks_streak_and_empty_latest_scan_clears_it(self):
+    def test_pair_change_breaks_streak_and_empty_latest_scan_is_missing(self):
         with History(self.db, self.snapshots) as history:
             history.record(1000, [row()])
             history.record(2800, [row(long_ex="bybit", short_ex="binance")])
             history.record(4600, [row()])
             self.assertEqual(history.persistence(), {BTC: Persistence(1, 0)})
             history.record(6400, [])
-            self.assertEqual(history.persistence(), {})
+            self.assertEqual(history.persistence(), {BTC: Persistence(1, 0)})
+            self.assertEqual(history.db.execute("SELECT count(*) FROM snapshots").fetchone()[0], 3)
 
     def test_zero_net_breaks_streak_and_same_timestamp_is_immutable(self):
         with History(self.db, self.snapshots) as history:
@@ -76,6 +77,7 @@ class HistoryTests(unittest.TestCase):
                 db.execute("INSERT INTO snapshots VALUES (?)", (timestamp,))
                 db.execute("INSERT INTO opportunities VALUES (?, ?, ?, ?, ?, ?, ?)",
                            (timestamp, *BTC, 0.0002, 0.01, 20_000))
+            db.execute("INSERT INTO snapshots VALUES (1600)")  # legacy empty scan
             for timestamp in range(1020, 1561, 20):
                 db.execute("INSERT INTO snapshots VALUES (?)", (timestamp + 0.5,))
         with History(self.db, read_only=True) as history:

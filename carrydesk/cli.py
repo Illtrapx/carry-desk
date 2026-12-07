@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import calibrate, engine, sample, store
 from .cmc import CMC, CMCError
-from .diagnostics import ScanReport
+from .diagnostics import INTERVAL_ERROR, ScanFailed, ScanReport
 from . import server
 
 
@@ -28,9 +28,14 @@ def load(demo=False, exchanges=None, pairs=500, report=None):
             for perp in markets[0]:
                 report.fetched[perp.exchange] = report.fetched.get(perp.exchange, 0) + 1
         return markets
-    cmc = CMC()
-    ex = cmc.get("/v5/exchange/derivatives/list", limit=exchanges or 100, sort="volume_24h")
-    fees = engine.parse_fees(ex)
+    try:
+        cmc = CMC()
+        ex = cmc.get("/v5/exchange/derivatives/list", limit=exchanges or 100, sort="volume_24h")
+        fees = engine.parse_fees(ex)
+    except (CMCError, OSError, ValueError, KeyError, TypeError) as exc:
+        if report is not None:
+            report.venue_error("CoinMarketCap", "exchange list", exc)
+        raise
     # The volume-ranked list can omit venues with verified native intervals.
     venues = (calibrate.VENUES if exchanges is None
               else [e["exchange_slug"] for e in ex["exchanges"]])
@@ -39,23 +44,26 @@ def load(demo=False, exchanges=None, pairs=500, report=None):
         try:
             d = cmc.get("/v5/exchange/derivatives/market-pairs/list/latest",
                         exchange_slug=venue, category="perpetual", limit=pairs)
+            count = len(d["market_pairs"])
         except (CMCError, OSError, ValueError, KeyError, TypeError) as exc:
             if report is not None:
                 report.fetched[venue] = 0
                 report.venue_error(venue, "CMC markets", exc)
             raise
         if report is not None:
-            report.fetched[venue] = len(d.get("market_pairs", ()))
+            report.fetched[venue] = count
         native_intervals = {}
         if venue in calibrate.NATIVE_FEEDS:
             try:
                 rates = calibrate.NATIVE_FEEDS[venue]()
                 native_intervals = {coin: hours for coin, (_, hours, _) in rates.items()}
+                if not native_intervals:
+                    raise ValueError("Native feed returned no funding intervals.")
             except (OSError, KeyError, ValueError, TypeError) as exc:
                 if report is None:
                     print(f"{venue}: interval uncertain ({exc})", file=sys.stderr)
                 else:
-                    report.venue_error(venue, "interval lookup failed", exc)
+                    report.venue_error(venue, INTERVAL_ERROR, exc)
         perps += engine.parse_market_pairs(d, native_intervals, report.excluded if report else None)
     if report is None:
         print(f"# {len(perps)} perps from {len(venues)} exchanges, {cmc.credits} credits used",
@@ -63,21 +71,55 @@ def load(demo=False, exchanges=None, pairs=500, report=None):
     return perps, fees
 
 
-def run(args, farm):
-    report = None if farm else ScanReport()
-    opps = []
+def require_default_intervals(report):
+    failed = [venue for venue, operation, _ in report.errors
+              if venue in calibrate.VENUES and operation == INTERVAL_ERROR]
+    if failed:
+        raise ScanFailed("Default venue interval lookup failed for " + ", ".join(failed))
+
+
+def watched_markets():
+    report = ScanReport()
     try:
-        perps, fees = load(args.demo, args.exchanges, args.pairs, report)
-        intervals = None
-        if args.intervals:
-            with open(args.intervals, encoding="utf-8") as file:
-                intervals = json.load(file)
-        opps = engine.rank(perps, fees, hold_hours=args.hold, top=args.top, intervals=intervals,
-                           min_oi=args.min_oi, min_vol=args.min_vol, min_capacity=args.min_capacity,
-                           maker=args.maker, include_uncertain=args.include_uncertain,
-                           excluded=report.excluded if report else None)
-    finally:
-        if report is not None:
+        markets = load(report=report)
+        require_default_intervals(report)
+    except (CMCError, OSError, ValueError, KeyError, TypeError) as exc:
+        print(report.summary(0), file=sys.stderr)
+        raise ScanFailed("Could not load verified markets.") from exc
+    return markets
+
+
+def scan_opportunities(report, demo=False, exchanges=None, pairs=500, **rank_options):
+    try:
+        markets = load(demo, exchanges, pairs, report)
+        opps = engine.rank(*markets, excluded=report.excluded, **rank_options)
+    except (CMCError, OSError, ValueError, KeyError, TypeError) as exc:
+        raise ScanFailed(f"Market scan failed ({type(exc).__name__}).") from exc
+    require_default_intervals(report)
+    if not opps:
+        raise ScanFailed("No eligible cross-venue pairs.")
+    return opps
+
+
+def run(args, farm):
+    intervals = None
+    if args.intervals:
+        with open(args.intervals, encoding="utf-8") as file:
+            intervals = json.load(file)
+    options = dict(hold_hours=args.hold, top=args.top, intervals=intervals, min_oi=args.min_oi,
+                   min_vol=args.min_vol, min_capacity=args.min_capacity, maker=args.maker,
+                   include_uncertain=args.include_uncertain)
+    if farm:
+        opps = engine.rank(*load(args.demo, args.exchanges, args.pairs), **options)
+    else:
+        report = ScanReport()
+        opps = []
+        try:
+            opps = scan_opportunities(report, args.demo, args.exchanges, args.pairs, **options)
+        except ScanFailed as exc:
+            print(f"Scan failed. {exc}", file=sys.stderr)
+            raise SystemExit(1) from None
+        finally:
             print(report.summary(len(opps)), file=sys.stderr)
     rows = engine.opportunity_rows(opps)
     if args.json:
@@ -202,7 +244,7 @@ def main():
             p.error("watch thresholds must be finite")
         if args.interval <= 0 or min(args.min_capacity, args.min_persist, args.cooldown) < 0:
             p.error("interval must be positive and capacity, persistence and cooldown nonnegative")
-        watch_markets(args, load)
+        watch_markets(args, watched_markets)
     elif args.cmd == "serve":
         if args.cache_ttl < 1:
             p.error("--cache-ttl must be at least 1 second")

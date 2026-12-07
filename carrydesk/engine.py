@@ -167,7 +167,7 @@ def rank(perps, fees, hold_hours=72.0, top=20, intervals=None, min_oi=2e6, min_v
     excluded["duplicate market"] += len(eligible) - len(unique)
     by_coin = defaultdict(list)
     for p in unique:
-        if p.oi_usd < min_oi or p.vol_usd < min_vol:
+        if not (p.oi_usd >= min_oi and p.vol_usd >= min_vol):
             excluded["below min OI or volume"] += 1
             continue
         by_coin[p.crypto_id].append(p)

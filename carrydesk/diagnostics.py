@@ -3,6 +3,14 @@ import os
 from collections import Counter
 from dataclasses import dataclass, field
 
+from .cmc import CMCError
+
+INTERVAL_ERROR = "interval lookup failed"
+
+
+class ScanFailed(CMCError):
+    pass
+
 
 @dataclass
 class ScanReport:

@@ -9,6 +9,7 @@ from urllib.request import urlopen
 
 from . import engine, store
 from .cmc import CMCError
+from .diagnostics import ScanFailed
 
 
 def telegram_sender():
@@ -28,6 +29,8 @@ def telegram_sender():
 
 def poll(history, markets, args, send, last_sent, timestamp):
     opps = engine.rank(*markets, top=None)
+    if not opps:
+        raise ScanFailed("No eligible cross-venue pairs.")
     history.record(timestamp, engine.opportunity_rows(opps))
     streaks = history.persistence()
     for opp in opps:
