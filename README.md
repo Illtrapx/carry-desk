@@ -111,3 +111,13 @@ carry.example.com {
 ```
 
 The dashboard and its JSON feed accept GET and HEAD. Market views share one refresh per cache window per process, including after an upstream failure. Requests can still refresh the interface every minute. The displayed timestamp identifies the snapshot currently in use. Keep the CMC key in the server process environment.
+
+## Optional local MCP server
+
+Configure a stdio client to launch this command from the repository root with the existing `CMC_PRO_API_KEY` environment variable.
+
+```sh
+python3 -m carrydesk.mcp_server
+```
+
+`best_carry(coin, hold_hours)` returns the top pair for a symbol, if available. `cheapest_volume(hold_hours)` returns up to ten pairs ranked by cost per $1 million of volume. Both use taker fees and the CLI liquidity floors. Add `--demo` for the labelled offline fixture.
