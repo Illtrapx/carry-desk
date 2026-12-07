@@ -58,12 +58,11 @@ def run(args, farm):
     rows = engine.opportunity_rows(opps)
     if args.json:
         write_snapshot(Path(args.json), rows, args.demo)
-    if not farm and not args.demo:
+    if args.json and not farm and not args.demo:
         timestamp = time.time()
-        if args.json:
-            path = Path(args.json).resolve()
-            if path.parent == store.SNAPSHOT_DIR and path.stem.isascii() and path.stem.isdecimal():
-                timestamp = int(path.stem)
+        path = Path(args.json).resolve()
+        if path.parent == store.SNAPSHOT_DIR and path.stem.isascii() and path.stem.isdecimal():
+            timestamp = int(path.stem)
         with store.History() as history:
             history.record(timestamp, rows)
     if farm:
@@ -139,6 +138,8 @@ def main():
     dashboard.add_argument("--host", default=server.HOST, help="address to bind (default: %(default)s)")
     dashboard.add_argument("--cache-ttl", type=int, default=server.REFRESH_SECONDS,
                            help="seconds between upstream refreshes (default: %(default)s)")
+    dashboard.add_argument("--no-record", action="store_true", default=True,
+                           help="read collector history without writing (always enabled)")
     dashboard.add_argument("--demo", action="store_true", help="synthetic data, no API key")
     watch = sub.add_parser("watch", help="watch live carry opportunities (dry-run by default)")
     watch.add_argument("--interval", type=float, default=60, help="seconds between polls")

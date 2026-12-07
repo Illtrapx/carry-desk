@@ -31,12 +31,11 @@ class MarketUnavailable(RuntimeError):
 
 
 class Dashboard:
-    def __init__(self, load, demo=False, history_path=store.HISTORY_PATH, snapshots=store.SNAPSHOT_DIR,
+    def __init__(self, load, demo=False, history_path=store.HISTORY_PATH,
                  cache_ttl=REFRESH_SECONDS):
         self.load = load
         self.demo = demo
         self.history_path = history_path
-        self.snapshots = snapshots
         self.lock = Lock()
         self.cache_ttl = cache_ttl
         self.cached = None
@@ -59,16 +58,11 @@ class Dashboard:
 
     def refresh(self):
         perps, fees = self.load()
-        timestamp = time.time()
-        streaks = {}
-        if not self.demo:
-            with store.History(self.history_path, self.snapshots) as history:
-                history.record(timestamp, engine.opportunity_rows(rank(perps, fees)))
-                streaks = history.persistence()
-        return perps, fees, timestamp, streaks
+        return perps, fees, time.time()
 
     def opportunities(self, mode, hold, maker):
-        perps, fees, timestamp, streaks = self.market_snapshot()
+        perps, fees, timestamp = self.market_snapshot()
+        streaks = {} if self.demo else store.read_persistence(self.history_path)
         rows = engine.opportunity_rows(rank(perps, fees, hold, maker))
         for row in rows:
             pair = (row["coin"], row["long_ex"], row["short_ex"])
@@ -168,7 +162,7 @@ def handler_for(dashboard):
                 return
             try:
                 data = dashboard.opportunities(*options)
-            except (MarketUnavailable, ArithmeticError, ValueError, TypeError):
+            except (MarketUnavailable, sqlite3.Error, ArithmeticError, ValueError, TypeError):
                 self.send_json(503, {"error": "Market data is unavailable. Try again later."})
                 return
             self.send_json(200, data)

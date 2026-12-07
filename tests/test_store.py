@@ -1,6 +1,8 @@
 import json
+import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from carrydesk.store import History, Persistence
@@ -62,3 +64,24 @@ class HistoryTests(unittest.TestCase):
             history.record(6400, [row()])
             history.record(10000, [row()])
             self.assertEqual(history.persistence()[BTC], Persistence(2, 1.0))
+
+    def test_legacy_dashboard_rows_are_ignored_before_and_after_migration(self):
+        from carrydesk.store import SCHEMA
+
+        legacy_schema = SCHEMA.replace("timestamp REAL PRIMARY KEY NOT NULL,\n    is_collector INTEGER NOT NULL",
+                                       "timestamp REAL PRIMARY KEY NOT NULL")
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.executescript(legacy_schema)
+            for timestamp in (1000, 1060, 1120, 1480, 1540):
+                db.execute("INSERT INTO snapshots VALUES (?)", (timestamp,))
+                db.execute("INSERT INTO opportunities VALUES (?, ?, ?, ?, ?, ?, ?)",
+                           (timestamp, *BTC, 0.0002, 0.01, 20_000))
+            for timestamp in range(1020, 1561, 20):
+                db.execute("INSERT INTO snapshots VALUES (?)", (timestamp + 0.5,))
+        with History(self.db, read_only=True) as history:
+            self.assertEqual(history.persistence(), {BTC: Persistence(2, 1 / 60)})
+        with History(self.db, snapshots=None) as history:
+            self.assertEqual(history.persistence(), {BTC: Persistence(2, 1 / 60)})
+            history.record(1600.5, [row()])
+        with History(self.db, read_only=True) as history:
+            self.assertEqual(history.persistence(), {BTC: Persistence(3, 120.5 / 3600)})

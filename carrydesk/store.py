@@ -12,10 +12,14 @@ from statistics import median
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 HISTORY_PATH = PROJECT_DIR / "history.db"
 SNAPSHOT_DIR = PROJECT_DIR / "snapshots"
+# Old timestamped JSON exports used integer epoch seconds. Unlabelled fractional
+# timestamps could come from the old dashboard, so their provenance is ambiguous.
+LEGACY_COLLECTOR = "timestamp = CAST(timestamp AS INTEGER)"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS snapshots (
-    timestamp REAL PRIMARY KEY NOT NULL
+    timestamp REAL PRIMARY KEY NOT NULL,
+    is_collector INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS opportunities (
     timestamp REAL NOT NULL REFERENCES snapshots(timestamp),
@@ -37,15 +41,25 @@ class Persistence:
 
 
 class History:
-    def __init__(self, path=HISTORY_PATH, snapshots=SNAPSHOT_DIR):
+    def __init__(self, path=HISTORY_PATH, snapshots=SNAPSHOT_DIR, *, read_only=False):
         self.path = path
+        self.read_only = read_only
         self.snapshots = Path(snapshots) if snapshots is not None else None
 
     def __enter__(self):
+        if self.read_only:
+            uri = Path(self.path).resolve().as_uri() + "?mode=ro"
+            self.db = sqlite3.connect(uri, uri=True, timeout=10)
+            return self
         self.db = sqlite3.connect(self.path, timeout=10)
         try:
             self.db.execute("PRAGMA foreign_keys = ON")
             self.db.executescript(SCHEMA)
+            with self.db:
+                self.db.execute("BEGIN IMMEDIATE")
+                if "is_collector" not in self.snapshot_columns():
+                    self.db.execute("ALTER TABLE snapshots ADD COLUMN is_collector INTEGER NOT NULL DEFAULT 0")
+                    self.db.execute(f"UPDATE snapshots SET is_collector = 1 WHERE {LEGACY_COLLECTOR}")
             if self.snapshots is not None:
                 self.backfill()
         except BaseException:
@@ -55,6 +69,9 @@ class History:
 
     def __exit__(self, *_):
         self.db.close()
+
+    def snapshot_columns(self):
+        return {column[1] for column in self.db.execute("PRAGMA table_info(snapshots)")}
 
     def backfill(self):
         """Read new epoch-named files. An unreadable file can be retried on the next run."""
@@ -88,7 +105,9 @@ class History:
             if pair not in pairs or metrics[1] > pairs[pair][1]:
                 pairs[pair] = metrics
         with self.db:
-            result = self.db.execute("INSERT OR IGNORE INTO snapshots VALUES (?)", (timestamp,))
+            result = self.db.execute(
+                "INSERT OR IGNORE INTO snapshots (timestamp, is_collector) VALUES (?, 1)", (timestamp,)
+            )
             if result.rowcount:
                 self.db.executemany(
                     "INSERT INTO opportunities VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -96,8 +115,16 @@ class History:
                 )
 
     def persistence(self):
-        """Return positive streaks ending at the latest poll, by (coin, long, short)."""
-        timestamps = [ts for ts, in self.db.execute("SELECT timestamp FROM snapshots ORDER BY timestamp DESC")]
+        """Return positive streaks at the latest collector poll, by (coin, long, short)."""
+        columns = self.snapshot_columns()
+        if not columns:
+            return {}
+        collector = "is_collector = 1" if "is_collector" in columns else LEGACY_COLLECTOR
+        timestamps = [
+            ts for ts, in self.db.execute(
+                f"SELECT timestamp FROM snapshots WHERE {collector} ORDER BY timestamp DESC"
+            )
+        ]
         if not timestamps:
             return {}
         gaps = [later - earlier for later, earlier in zip(timestamps, timestamps[1:])]
@@ -120,3 +147,14 @@ class History:
             for pair in active:
                 streaks[pair] = Persistence(polls, (latest - timestamp) / 3600)
         return streaks
+
+
+def read_persistence(path=HISTORY_PATH):
+    """Read existing collector history. A missing database has no streaks."""
+    try:
+        with History(path, read_only=True) as history:
+            return history.persistence()
+    except sqlite3.OperationalError:
+        if Path(path).exists():
+            raise
+        return {}

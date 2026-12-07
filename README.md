@@ -25,26 +25,29 @@ python3 -m carrydesk farm --hold 4 --maker
 python3 -m carrydesk serve
 ```
 
-The dashboard refreshes every minute. Switch between Carry and Farm, change the hold time, or compare maker and taker fees. [The JSON feed](http://127.0.0.1:8000/api/opps?mode=carry&hold=72&fees=taker) accepts `mode=carry|farm`, `hold` in hours and `fees=maker|taker`. Views share a cached market snapshot. A dashboard poll records the 72-hour taker baseline once per refresh. Changing a control only recalculates the current estimate.
+The dashboard refreshes every minute. Switch between Carry and Farm, change the hold time, or compare maker and taker fees. [The JSON feed](http://127.0.0.1:8000/api/opps?mode=carry&hold=72&fees=taker) accepts `mode=carry|farm`, `hold` in hours and `fees=maker|taker`. Views share a cached market snapshot. The dashboard reads collector streaks from SQLite in read-only mode. `--no-record` is accepted explicitly and is always in effect. Changing a control recalculates the current estimate without affecting collector history.
 
 ## Data flow
 
 ```text
-CMC derivatives API --> cmc.py -------------------> evidence/
+CMC derivatives API --> cmc.py --> evidence/
                           |
-Native interval feeds ----+--> cli.load --> engine.rank
-                                                |
-                     +--------------------------+------------------+
-                     |                          |                  |
-                  scan / farm               dashboard            watch
-                     |                          |                  |
-                     | scan only                | baseline         | poll
-                     v                          v                  v
-snapshots/*.json --> store.py <-----------------+------------------+
-                        |                                          |
-                     history.db ----> positive streaks --------> alert gate
-                                                                   |
-                                                           stdout / Telegram
+Native interval feeds ----+--> engine.rank
+                                   |
+              +--------------------+----------------------+
+              v                    v                      v
+          scan / farm         dashboard                 watch
+              |                    ^                      |
+          scan --json              |                      |
+              v                    |                      v
+         snapshots/*.json ----> store.py <------------- poll
+                                   |                      |
+                                   v                      v
+                               history.db -----------> alert gate
+                                   |                      |
+                               read-only              stdout / Telegram
+                                   |
+                                   +--> dashboard streaks
 ```
 
 ## Watch and history
@@ -60,7 +63,7 @@ For actual delivery, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in the envi
 
 `store.py` imports epoch-named `snapshots/*.json` from earlier scans, then records live scans in the ignored SQLite file `history.db`. A timestamp identifies a single poll, even on reimport. A streak counts consecutive positive net returns for the same coin, long venue and short venue. A missing pair, an empty scan, a nonpositive result or a gap longer than twice the median polling interval breaks the streak. Stable hours measure elapsed time from the first positive poll to the latest. A single observation spans zero hours.
 
-The CLI, dashboard and watcher share history. A narrower scan, a different hold time or a change in polling cadence can change streaks. Use consistent settings for comparable observations. Farm calculations and the dashboard demo skip live history.
+Only live `scan --json` exports and `watch` record collector polls. A narrower scan, a different hold time or a change in polling cadence can change streaks. Use consistent settings for comparable observations. For databases from older versions, whole-second timestamps identify the old JSON exports. Untagged fractional timestamps are excluded from streaks and the median interval because earlier dashboard versions also used them. Historical rows stay in the database.
 
 ## Reading the estimates
 

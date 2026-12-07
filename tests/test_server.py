@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 from carrydesk.cmc import CMCError
 from carrydesk.engine import Perp, parse_fees
 from carrydesk.server import Dashboard, handler_for
+from carrydesk.store import History, Persistence
 
 
 class DashboardTests(unittest.TestCase):
@@ -19,7 +20,7 @@ class DashboardTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.loads = 0
         self.db = Path(temp.name) / "history.db"
-        self.dashboard = Dashboard(self.load, history_path=self.db, snapshots=None)
+        self.dashboard = Dashboard(self.load, history_path=self.db)
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler_for(self.dashboard))
         self.addCleanup(self.server.server_close)
         self.thread = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01})
@@ -55,11 +56,12 @@ class DashboardTests(unittest.TestCase):
             self.assertTrue(farm["opportunities"][0]["fee_assumed"])
             self.assertEqual(farm["opportunities"][0]["suspect_reasons"],
                              ["Gross APR above 500%", "Capacity below $10,000"])
-            self.assertEqual(farm["opportunities"][0]["polls"], 1)
+            self.assertEqual(farm["opportunities"][0]["polls"], 0)
+            self.assertFalse(self.db.exists())
             clock.return_value = 160
             refreshed = json.loads(self.request("/api/opps"))
             self.assertEqual(self.loads, 2)
-            self.assertEqual(refreshed["opportunities"][0]["polls"], 2)
+            self.assertEqual(refreshed["opportunities"][0]["polls"], 0)
 
     def test_invalid_settings_do_not_fetch_market_data(self):
         for query in ("mode=other", "fees=other", "hold=NaN", "hold=0"):
@@ -103,3 +105,30 @@ class DashboardTests(unittest.TestCase):
             with error.exception as response:
                 self.assertEqual(response.code, status)
         self.assertEqual(self.loads, 0)
+
+    def test_ten_requests_leave_collector_history_and_streaks_unchanged(self):
+        row = {"coin": "X", "long_ex": "binance", "short_ex": "bybit", "spread_hr": 0.00075,
+               "net_over_hold": 0.05, "capacity_usd": 5_000}
+        with History(self.db, snapshots=None) as history:
+            for stamp in (1000.25, 1060.25, 1120.25, 1480.25, 1540.25):
+                history.record(stamp, [row])
+            before = history.persistence()
+        self.assertEqual(before, {("X", "binance", "bybit"): Persistence(2, 1 / 60)})
+
+        def counts():
+            with History(self.db, read_only=True) as history:
+                return tuple(history.db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+                             for table in ("snapshots", "opportunities"))
+
+        before_counts = counts()
+        with patch("carrydesk.server.time.monotonic", return_value=100) as clock:
+            for request in range(10):
+                clock.return_value = 100 + 60 * request
+                query = "?mode=farm&fees=maker" if request % 2 else ""
+                data = json.loads(self.request("/api/opps" + query))
+                self.assertEqual(data["opportunities"][0]["polls"], 2)
+                self.assertEqual(data["opportunities"][0]["stable_hours"], 1 / 60)
+        self.assertEqual(self.loads, 10)
+        self.assertEqual(counts(), before_counts)
+        with History(self.db, read_only=True) as history:
+            self.assertEqual(history.persistence(), before)

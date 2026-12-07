@@ -245,7 +245,7 @@
         </tbody>
       </table>
     </div>
-    <p class="legend">Dashboard polls track positive net carry at 72 hours with taker fees. Suspect flags mark gross APR above 500% or capacity below $10,000. Assumed fees use a 5 bps fallback per venue.</p>
+    <p class="legend">Persistence comes from collector polls and uses the collector’s hold time and fees. Suspect flags mark gross APR above 500% or capacity below $10,000. Assumed fees use a 5 bps fallback per venue.</p>
   </section>
 </main>
 <script>
@@ -306,7 +306,7 @@
     const persistence = cell(row, "");
     if (data.demo || opp.polls === 0) {
       persistence.textContent = "—";
-      persistence.title = data.demo ? "Live history is disabled in demo mode." : "No positive streak at the latest poll.";
+      persistence.title = data.demo ? "Live history is disabled in demo mode." : "No positive streak at the latest collector poll.";
     } else {
       const polls = document.createElement("span");
       polls.className = "streak";
