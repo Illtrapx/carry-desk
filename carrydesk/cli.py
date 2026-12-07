@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import calibrate, engine, sample, store
 from .cmc import CMC
+from . import server
 
 
 def table(headers, rows):
@@ -135,6 +136,9 @@ def main():
     pr = sub.add_parser("probe", help="inspect live raw values (needs CMC_PRO_API_KEY)")
     pr.add_argument("--coin", default="BTC")
     dashboard = sub.add_parser("serve", help="open a local dashboard at http://127.0.0.1:8000")
+    dashboard.add_argument("--host", default=server.HOST, help="address to bind (default: %(default)s)")
+    dashboard.add_argument("--cache-ttl", type=int, default=server.REFRESH_SECONDS,
+                           help="seconds between upstream refreshes (default: %(default)s)")
     dashboard.add_argument("--demo", action="store_true", help="synthetic data, no API key")
     watch = sub.add_parser("watch", help="watch live carry opportunities (dry-run by default)")
     watch.add_argument("--interval", type=float, default=60, help="seconds between polls")
@@ -175,8 +179,8 @@ def main():
             p.error("interval must be positive and capacity, persistence and cooldown nonnegative")
         watch_markets(args, load)
     elif args.cmd == "serve":
-        from .server import serve
-
-        serve(lambda: load(demo=args.demo), demo=args.demo)
+        if args.cache_ttl < 1:
+            p.error("--cache-ttl must be at least 1 second")
+        server.serve(lambda: load(demo=args.demo), demo=args.demo, host=args.host, cache_ttl=args.cache_ttl)
     else:
         run(args, farm=args.cmd == "farm")

@@ -6,8 +6,9 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
+from carrydesk.cmc import CMCError
 from carrydesk.engine import Perp, parse_fees
 from carrydesk.server import Dashboard, handler_for
 
@@ -18,9 +19,8 @@ class DashboardTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.loads = 0
         self.db = Path(temp.name) / "history.db"
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler_for(
-            Dashboard(self.load, history_path=self.db, snapshots=None)
-        ))
+        self.dashboard = Dashboard(self.load, history_path=self.db, snapshots=None)
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler_for(self.dashboard))
         self.addCleanup(self.server.server_close)
         self.thread = threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.01})
         self.thread.start()
@@ -67,4 +67,39 @@ class DashboardTests(unittest.TestCase):
                 self.request("/api/opps?" + query)
             self.assertEqual(error.exception.code, 400)
             error.exception.close()
+        self.assertEqual(self.loads, 0)
+
+    def test_public_ttl_is_shared_across_queries_and_refreshes_at_expiry(self):
+        self.dashboard.cache_ttl = 600
+        with patch("carrydesk.server.time.monotonic", return_value=100) as clock:
+            original = json.loads(self.request("/api/opps"))
+            clock.return_value = 699
+            cached = json.loads(self.request("/api/opps?mode=farm&fees=maker"))
+            self.assertEqual(original["updated_at"], cached["updated_at"])
+            self.assertEqual(self.loads, 1)
+            clock.return_value = 700
+            self.request("/api/opps")
+            self.assertEqual(self.loads, 2)
+
+    def test_upstream_errors_are_redacted_and_use_same_retry_window(self):
+        secret = "private-credential-and-config"
+        self.dashboard.cache_ttl = 600
+        with patch.object(self.dashboard, "load", side_effect=CMCError(secret)) as failed:
+            for suffix in ("", "?mode=farm"):
+                with self.assertRaises(HTTPError) as error:
+                    self.request("/api/opps" + suffix)
+                with error.exception as response:
+                    self.assertEqual(response.code, 503)
+                    self.assertNotIn(secret.encode(), response.read())
+            failed.assert_called_once()
+
+    def test_only_dashboard_and_opportunity_feed_are_public(self):
+        base = f"http://127.0.0.1:{self.server.server_port}"
+        for request, status in ((Request(base + "/api/opps", method="POST"), 405),
+                                (Request(base + "/evidence/calls.log"), 404),
+                                (Request(base + "/history.db"), 404)):
+            with self.assertRaises(HTTPError) as error:
+                urlopen(request, timeout=3)
+            with error.exception as response:
+                self.assertEqual(response.code, status)
         self.assertEqual(self.loads, 0)

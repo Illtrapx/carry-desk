@@ -93,3 +93,21 @@ The [CMC derivatives API](https://coinmarketcap.com/api/documentation/pro-api-re
 **Limits.** Future rates, slippage, order-book depth, liquidation, stablecoin basis, VIP tiers and rebates can all change realized returns. Maker estimates assume fills. The capacity estimate is a liquidity proxy. The dashboard takes up to 200 ranked pairs and the CLI records the rows selected by `--top`.
 
 See the [submission and demo script](docs/SUBMISSION.md).
+
+## Public demo behind Caddy
+
+On the machine running Caddy, keep Carry Desk on loopback and use a ten-minute upstream cache.
+
+```sh
+python3 -m carrydesk serve --host 127.0.0.1 --cache-ttl 600
+```
+
+In your Caddyfile, replace `carry.example.com` with your domain.
+
+```caddyfile
+carry.example.com {
+    reverse_proxy 127.0.0.1:8000
+}
+```
+
+The dashboard and its JSON feed accept GET and HEAD. Market views share one refresh per cache window per process, including after an upstream failure. Requests can still refresh the interface every minute. The displayed timestamp identifies the snapshot currently in use. Keep the CMC key in the server process environment.
