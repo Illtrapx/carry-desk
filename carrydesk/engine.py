@@ -6,7 +6,7 @@ are paid and longs pay, so the hourly funding we earn is  rate_b/h - rate_a/h.
 from __future__ import annotations
 
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass
 from itertools import permutations
 
@@ -66,19 +66,23 @@ def opportunity_rows(opps):
     ]
 
 
-def parse_market_pairs(data, native_intervals=None):
+def parse_market_pairs(data, native_intervals=None, excluded=None):
     """CMC derivative market_pairs (by exchange OR by crypto) -> usable stable-quoted perps."""
+    excluded = excluded if excluded is not None else Counter()
     out = []
     for mp in data.get("market_pairs", []):
-        if mp.get("category") != "perpetual" or mp.get("outlier_detected") or mp.get("exclusions"):
-            continue
         quote = (mp.get("market_pair_quote") or {}).get("symbol")
         if quote not in STABLE_QUOTES:
+            excluded["non-stable quote"] += 1
+            continue
+        if mp.get("category") != "perpetual" or mp.get("outlier_detected") or mp.get("exclusions"):
+            excluded["CMC exclusion or non-perpetual"] += 1
             continue
         ex = mp.get("exchange") or {"exchange_slug": data.get("exchange_slug")}
         rep = (mp.get("exchange_reported_quotes") or [{}])[0]
         usd = next((q for q in mp.get("quotes") or [] if q.get("convert_symbol") == "USD"), None)
         if usd is None or rep.get("funding_rate") is None or not ex.get("exchange_slug"):
+            excluded["missing quote or rate"] += 1
             continue
         base = mp["market_pair_base"]
         hours = None
@@ -145,17 +149,28 @@ def pair_opps(venues, fees, intervals, hold_hours, size_frac, maker):
 
 
 def rank(perps, fees, hold_hours=72.0, top=20, intervals=None, min_oi=2e6, min_vol=5e6,
-         size_frac=0.01, min_capacity=0.0, maker=False, include_uncertain=False):
+         size_frac=0.01, min_capacity=0.0, maker=False, include_uncertain=False, excluded=None):
     """Best (long venue, short venue) pair per coin, ranked by net result over `hold_hours`.
 
     Carry mode and farming mode are the same math at different horizons: a long hold shows
     funding edge, a short hold (hours) shows the fee-dominated cost of churning volume.
     """
-    eligible = (p for p in perps if include_uncertain or not p.interval_uncertain)
+    excluded = excluded if excluded is not None else Counter()
+    eligible = []
+    for p in perps:
+        if not include_uncertain and p.interval_uncertain:
+            reason = "interval unknown" if p.native_interval_h is None else "interval non-default"
+            excluded[reason] += 1
+            continue
+        eligible.append(p)
+    unique = dedupe(eligible)
+    excluded["duplicate market"] += len(eligible) - len(unique)
     by_coin = defaultdict(list)
-    for p in dedupe(eligible):
-        if p.oi_usd >= min_oi and p.vol_usd >= min_vol:
-            by_coin[p.crypto_id].append(p)
+    for p in unique:
+        if p.oi_usd < min_oi or p.vol_usd < min_vol:
+            excluded["below min OI or volume"] += 1
+            continue
+        by_coin[p.crypto_id].append(p)
     best = []
     for venues in by_coin.values():
         cands = [o for o in pair_opps(venues, fees, intervals or {}, hold_hours, size_frac, maker)

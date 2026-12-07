@@ -8,7 +8,8 @@ import time
 from pathlib import Path
 
 from . import calibrate, engine, sample, store
-from .cmc import CMC
+from .cmc import CMC, CMCError
+from .diagnostics import ScanReport
 from . import server
 
 
@@ -19,10 +20,14 @@ def table(headers, rows):
     return "\n".join([line(headers), line(["-" * x for x in w])] + [line(r) for r in rows])
 
 
-def load(demo=False, exchanges=None, pairs=500):
+def load(demo=False, exchanges=None, pairs=500, report=None):
     if demo:
         print("# DEMO: synthetic data, not live market data", file=sys.stderr)
-        return sample.build()
+        markets = sample.build()
+        if report is not None:
+            for perp in markets[0]:
+                report.fetched[perp.exchange] = report.fetched.get(perp.exchange, 0) + 1
+        return markets
     cmc = CMC()
     ex = cmc.get("/v5/exchange/derivatives/list", limit=exchanges or 100, sort="volume_24h")
     fees = engine.parse_fees(ex)
@@ -31,30 +36,49 @@ def load(demo=False, exchanges=None, pairs=500):
               else [e["exchange_slug"] for e in ex["exchanges"]])
     perps = []
     for venue in venues:
-        d = cmc.get("/v5/exchange/derivatives/market-pairs/list/latest",
-                    exchange_slug=venue, category="perpetual", limit=pairs)
+        try:
+            d = cmc.get("/v5/exchange/derivatives/market-pairs/list/latest",
+                        exchange_slug=venue, category="perpetual", limit=pairs)
+        except (CMCError, OSError, ValueError, KeyError, TypeError) as exc:
+            if report is not None:
+                report.fetched[venue] = 0
+                report.venue_error(venue, "CMC markets", exc)
+            raise
+        if report is not None:
+            report.fetched[venue] = len(d.get("market_pairs", ()))
         native_intervals = {}
         if venue in calibrate.NATIVE_FEEDS:
             try:
                 rates = calibrate.NATIVE_FEEDS[venue]()
                 native_intervals = {coin: hours for coin, (_, hours, _) in rates.items()}
-            except (OSError, KeyError, ValueError) as exc:
-                print(f"{venue}: interval uncertain ({exc})", file=sys.stderr)
-        perps += engine.parse_market_pairs(d, native_intervals)
-    print(f"# {len(perps)} perps from {len(venues)} exchanges, {cmc.credits} credits used",
-          file=sys.stderr)
+            except (OSError, KeyError, ValueError, TypeError) as exc:
+                if report is None:
+                    print(f"{venue}: interval uncertain ({exc})", file=sys.stderr)
+                else:
+                    report.venue_error(venue, "interval lookup failed", exc)
+        perps += engine.parse_market_pairs(d, native_intervals, report.excluded if report else None)
+    if report is None:
+        print(f"# {len(perps)} perps from {len(venues)} exchanges, {cmc.credits} credits used",
+              file=sys.stderr)
     return perps, fees
 
 
 def run(args, farm):
-    perps, fees = load(args.demo, args.exchanges, args.pairs)
-    intervals = json.load(open(args.intervals)) if args.intervals else None
-    uncertain = sum(p.interval_uncertain for p in perps)
-    if uncertain and not args.include_uncertain:
-        print(f"# {uncertain} markets excluded (interval uncertain)", file=sys.stderr)
-    opps = engine.rank(perps, fees, hold_hours=args.hold, top=args.top, intervals=intervals,
-                       min_oi=args.min_oi, min_vol=args.min_vol, min_capacity=args.min_capacity,
-                       maker=args.maker, include_uncertain=args.include_uncertain)
+    report = None if farm else ScanReport()
+    opps = []
+    try:
+        perps, fees = load(args.demo, args.exchanges, args.pairs, report)
+        intervals = None
+        if args.intervals:
+            with open(args.intervals, encoding="utf-8") as file:
+                intervals = json.load(file)
+        opps = engine.rank(perps, fees, hold_hours=args.hold, top=args.top, intervals=intervals,
+                           min_oi=args.min_oi, min_vol=args.min_vol, min_capacity=args.min_capacity,
+                           maker=args.maker, include_uncertain=args.include_uncertain,
+                           excluded=report.excluded if report else None)
+    finally:
+        if report is not None:
+            print(report.summary(len(opps)), file=sys.stderr)
     rows = engine.opportunity_rows(opps)
     if args.json:
         write_snapshot(Path(args.json), rows, args.demo)
