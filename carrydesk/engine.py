@@ -100,8 +100,10 @@ def parse_fees(data):
     fees = {}
     for e in data.get("exchanges", []):
         q = (e.get("quotes") or [{}])[0]
-        if q.get("taker_fees") is not None:
-            fees[e["exchange_slug"]] = (float(q.get("maker_fees") or 0) / 100, float(q["taker_fees"]) / 100)
+        fees[e["exchange_slug"]] = tuple(
+            float(q[field]) / 100 if q.get(field) is not None else None
+            for field in ("maker_fees", "taker_fees")
+        )
     return fees
 
 
@@ -116,10 +118,10 @@ def dedupe(perps):
 
 
 def _fee(slug, fees, maker):
-    f = fees.get(slug)
-    if f is None:
+    fee = fees.get(slug, (None, None))[0 if maker else 1]
+    if fee is None:
         return DEFAULT_TAKER, True
-    return (f[0] if maker else f[1]), False
+    return fee, False
 
 
 def pair_opps(venues, fees, intervals, hold_hours, size_frac, maker):

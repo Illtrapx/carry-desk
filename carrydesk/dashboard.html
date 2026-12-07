@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carry Desk</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #eef3f9;
+    --surface: #fff;
+    --text: #132640;
+    --muted: #4e6078;
+    --line: #d5dfea;
+    --shade: #e9f0f8;
+    --accent: #2251d1;
+    --on-accent: #fff;
+    --gain: #08715b;
+    --loss: #af3554;
+    --warning: #804a00;
+    --warning-bg: #fff1d4;
+    --note: #344e80;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0b1422;
+      --surface: #142135;
+      --text: #edf4ff;
+      --muted: #a9b9d0;
+      --line: #30415a;
+      --shade: #1a2a41;
+      --accent: #9db8ff;
+      --on-accent: #122447;
+      --gain: #79e0c0;
+      --loss: #ffa4b5;
+      --warning: #ffce87;
+      --warning-bg: #38291e;
+      --note: #b3c8f2;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0b1422;
+    --surface: #142135;
+    --text: #edf4ff;
+    --muted: #a9b9d0;
+    --line: #30415a;
+    --shade: #1a2a41;
+    --accent: #9db8ff;
+    --on-accent: #122447;
+    --gain: #79e0c0;
+    --loss: #ffa4b5;
+    --warning: #ffce87;
+    --warning-bg: #38291e;
+    --note: #b3c8f2;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font: 15px/1.5 ui-sans-serif, system-ui, sans-serif;
+  }
+
+  main { width: min(100% - 56px, 1440px); margin: 48px auto; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(34px, 5vw, 53px); line-height: 1.05; letter-spacing: -0.056em; }
+  h2 { font-size: 22px; letter-spacing: -0.025em; }
+  .muted { color: var(--muted); }
+  .masthead { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+  .masthead p { margin-top: 10px; }
+  .dashboard {
+    margin-top: 30px;
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--accent);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px 24px;
+    padding: 18px 22px;
+    background: var(--shade);
+    border-bottom: 1px solid var(--line);
+    border-radius: 9px 9px 0 0;
+  }
+
+  fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
+  legend, .control-label { display: block; font-size: 13px; font-weight: 650; margin-bottom: 5px; }
+  .segmented {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+
+  .segmented label { position: relative; cursor: pointer; font-weight: 650; }
+  .segmented input { position: absolute; inset: 0; margin: 0; opacity: 0; pointer-events: none; }
+  .segmented span { display: block; min-width: 66px; padding: 5px 12px; text-align: center; border-radius: 5px; }
+  .segmented input:checked + span { background: var(--accent); color: var(--on-accent); }
+  .segmented input:focus-visible + span,
+  :is(input, select, .table-wrap):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  input[type="number"], select {
+    display: block;
+    height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0 9px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+  }
+
+  input[type="number"] { width: 94px; font-variant-numeric: tabular-nums; }
+  .snapshot-meta {
+    margin-left: auto;
+    text-align: right;
+    min-width: 170px;
+    align-self: center;
+  }
+
+  .snapshot-meta span, .snapshot-meta time { display: block; }
+  .snapshot-meta time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #source { font-weight: 650; }
+  #source.demo { color: var(--warning); }
+  .section-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; padding: 18px 22px 13px; }
+  #count { font-size: 13px; color: var(--muted); }
+  .notice { margin: 0 22px 14px; padding: 9px 12px; border-radius: 7px; background: var(--warning-bg); color: var(--warning); }
+  .table-wrap { overflow-x: auto; }
+  table { min-width: 890px; width: 100%; border-collapse: collapse; white-space: nowrap; }
+  th, td { padding: 10px 10px; text-align: left; border-block-start: 1px solid var(--line); }
+  tr > :first-child { padding-left: 22px; }
+  tr > :last-child { padding-right: 22px; }
+  thead th { background: var(--shade); color: var(--muted); font-size: 12px; font-weight: 650; }
+  tbody tr:hover { background: var(--shade); }
+  tbody th { font-weight: 750; }
+  td { color: var(--muted); }
+  .numeric { text-align: right; font-variant-numeric: tabular-nums; }
+  .result { color: var(--text); font-weight: 700; }
+  .gain { color: var(--gain); }
+  .loss { color: var(--loss); }
+  .badge {
+    display: inline-block;
+    margin: 1px 4px 1px 0;
+    border-radius: 4px;
+    padding: 1px 6px;
+    background: var(--warning-bg);
+    color: var(--warning);
+    font-size: 12px;
+    font-weight: 650;
+  }
+
+  .badge.fee { background: var(--shade); color: var(--note); }
+  .streak { color: var(--text); display: block; font-variant-numeric: tabular-nums; }
+  .detail { font-size: 12px; display: block; }
+  .empty { text-align: center; padding: 28px 22px; }
+  .legend { border-block-start: 1px solid var(--line); color: var(--muted); font-size: 13px; padding: 13px 22px; }
+
+  @media (max-width: 620px) {
+    main { width: calc(100% - 28px); margin: 24px auto; }
+    .masthead { gap: 12px; }
+    .masthead p { font-size: 13px; }
+    .dashboard { margin-top: 18px; }
+    .controls { padding: 12px; gap: 12px; }
+    .snapshot-meta { width: 100%; margin: 0; text-align: left; }
+    .section-heading, .legend { padding-left: 12px; padding-right: 12px; }
+    .notice { margin-left: 12px; margin-right: 12px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <div>
+      <h1>Carry Desk</h1>
+      <p class="muted">Perpetual funding across exchanges, after trading fees.</p>
+    </div>
+    <label>
+      <span class="control-label">Theme</span>
+      <select id="theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+  </header>
+
+  <section class="dashboard" aria-labelledby="view-heading">
+    <form class="controls" id="controls">
+      <fieldset>
+        <legend>View</legend>
+        <div class="segmented">
+          <label><input type="radio" name="mode" value="carry" checked><span>Carry</span></label>
+          <label><input type="radio" name="mode" value="farm"><span>Farm</span></label>
+        </div>
+      </fieldset>
+      <label>
+        <span class="control-label">Hold hours</span>
+        <input id="hold" name="hold" type="number" min="0" step="any" value="72" required>
+      </label>
+      <fieldset>
+        <legend>Fees</legend>
+        <div class="segmented">
+          <label><input type="radio" name="fees" value="taker" checked><span>Taker</span></label>
+          <label><input type="radio" name="fees" value="maker"><span>Maker</span></label>
+        </div>
+      </fieldset>
+      <div class="snapshot-meta">
+        <span id="source">Connecting</span>
+        <time id="updated">Awaiting first update</time>
+      </div>
+    </form>
+    <div class="section-heading">
+      <h2 id="view-heading">Ranked carry</h2>
+      <span id="count" role="status"></span>
+    </div>
+    <p id="notice" class="notice" role="alert" hidden></p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Opportunity table">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Asset</th>
+            <th scope="col">Long</th>
+            <th scope="col">Short</th>
+            <th scope="col" class="numeric">Gross APR</th>
+            <th scope="col" class="numeric" id="result-heading">Net after fees</th>
+            <th scope="col" class="numeric">Round-trip fee</th>
+            <th scope="col" class="numeric">Capacity</th>
+            <th scope="col">Persistence</th>
+            <th scope="col">Flags</th>
+          </tr>
+        </thead>
+        <tbody id="rows">
+          <tr><td colspan="9" class="empty">Loading opportunities…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="legend">Dashboard polls track positive net carry at 72 hours with taker fees. Suspect flags mark gross APR above 500% or capacity below $10,000. Assumed fees use a 5 bps fallback per venue.</p>
+  </section>
+</main>
+<script>
+  const controls = document.querySelector("#controls");
+  const hold = document.querySelector("#hold");
+  const tbody = document.querySelector("#rows");
+  const notice = document.querySelector("#notice");
+  const theme = document.querySelector("#theme");
+  const holdByMode = { carry: 72, farm: 4 };
+  const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+  const dollars = new Intl.NumberFormat("en-US", {
+    style: "currency", currency: "USD", maximumFractionDigits: 2
+  });
+  const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 2 });
+  let mode = "carry";
+  let request;
+  let timer;
+
+  try {
+    theme.value = localStorage.getItem("carrydesk-theme") || "system";
+  } catch {}
+  document.documentElement.dataset.theme = theme.value;
+  theme.addEventListener("change", () => {
+    document.documentElement.dataset.theme = theme.value;
+    try { localStorage.setItem("carrydesk-theme", theme.value); } catch {}
+  });
+
+  function cell(row, text, className = "", tag = "td") {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    row.append(element);
+    return element;
+  }
+
+  function badge(parent, text, title, className = "") {
+    const element = document.createElement("span");
+    element.className = "badge " + className;
+    element.textContent = text;
+    element.title = title;
+    parent.append(element);
+  }
+
+  function renderRow(opp, data) {
+    const row = document.createElement("tr");
+    cell(row, opp.coin, "", "th").scope = "row";
+    cell(row, opp.long_ex);
+    cell(row, opp.short_ex);
+    cell(row, opp.gross_apr == null ? "—" : percent.format(opp.gross_apr), "numeric");
+    const result = data.mode === "farm" ? opp.cost_per_m_volume : opp.net_over_hold;
+    const resultText = result == null ? "—"
+      : data.mode === "farm" ? dollars.format(result) : percent.format(result);
+    const returnClass = opp.net_over_hold > 0 ? "gain" : opp.net_over_hold < 0 ? "loss" : "";
+    cell(row, resultText, "numeric result " + returnClass);
+    const fee = opp.fee_roundtrip == null ? "—" : number.format(opp.fee_roundtrip * 10000) + " bps";
+    cell(row, fee, "numeric");
+    cell(row, opp.capacity_usd == null ? "—" : dollars.format(opp.capacity_usd), "numeric");
+    const persistence = cell(row, "");
+    if (data.demo || opp.polls === 0) {
+      persistence.textContent = "—";
+      persistence.title = data.demo ? "Live history is disabled in demo mode." : "No positive streak at the latest poll.";
+    } else {
+      const polls = document.createElement("span");
+      polls.className = "streak";
+      polls.textContent = opp.polls + (opp.polls === 1 ? " poll" : " polls");
+      const span = document.createElement("span");
+      span.className = "detail";
+      span.textContent = "Stable for " + number.format(opp.stable_hours) + " h";
+      persistence.append(polls, span);
+    }
+    const flags = cell(row, "");
+    if (opp.fee_assumed) badge(flags, "Assumed fee", "A venue fee was missing. The 5 bps fallback was used.", "fee");
+    if (opp.suspect) badge(flags, "Suspect", opp.suspect_reasons.join(". "));
+    return row;
+  }
+
+  function render(data) {
+    const isFarm = data.mode === "farm";
+    document.querySelector("#view-heading").textContent = isFarm ? "Volume costs" : "Ranked carry";
+    document.querySelector("#result-heading").textContent = isFarm ? "Cost per $1M volume" : "Net after fees";
+    const source = document.querySelector("#source");
+    source.textContent = data.demo ? "Demo · synthetic data" : "Live CoinMarketCap";
+    source.classList.toggle("demo", data.demo);
+    const updated = document.querySelector("#updated");
+    updated.dateTime = data.updated_at;
+    updated.textContent = "Updated " + new Date(data.updated_at).toLocaleTimeString([], {
+      hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short"
+    });
+    const rows = data.opportunities.map(opp => renderRow(opp, data));
+    if (!rows.length) {
+      const empty = document.createElement("tr");
+      cell(empty, "No eligible cross-exchange pairs in this snapshot.", "empty").colSpan = 9;
+      rows.push(empty);
+    }
+    tbody.replaceChildren(...rows);
+    const count = data.opportunities.length;
+    document.querySelector("#count").textContent = count + (count === 1 ? " pair" : " pairs");
+  }
+
+  async function refresh() {
+    clearTimeout(timer);
+    if (request) request.abort();
+    const current = new AbortController();
+    request = current;
+    try {
+      if (!Number.isFinite(hold.valueAsNumber) || hold.valueAsNumber <= 0) {
+        throw new Error("Enter a hold time greater than zero.");
+      }
+      const params = new URLSearchParams(new FormData(controls));
+      const response = await fetch("/api/opps?" + params, { signal: current.signal });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Market data could not be refreshed.");
+      if (request !== current) return;
+      render(data);
+      notice.hidden = true;
+    } catch (error) {
+      if (request !== current) return;
+      notice.textContent = error.message;
+      notice.hidden = false;
+      if (!document.querySelector("#updated").dateTime) {
+        document.querySelector("#source").textContent = "Awaiting market data";
+        tbody.rows[0].cells[0].textContent = "Waiting for the first snapshot.";
+      }
+    } finally {
+      if (request === current) timer = setTimeout(refresh, 60000);
+    }
+  }
+
+  controls.addEventListener("change", event => {
+    if (event.target.name === "mode") {
+      holdByMode[mode] = hold.valueAsNumber > 0 ? hold.valueAsNumber : holdByMode[mode];
+      mode = event.target.value;
+      hold.value = holdByMode[mode];
+    }
+    refresh();
+  });
+  controls.addEventListener("submit", event => {
+    event.preventDefault();
+    refresh();
+  });
+  refresh();
+</script>
+</body>
+</html>

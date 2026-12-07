@@ -1,4 +1,4 @@
-"""Command line: probe (verify assumptions on live data), scan (carry), farm (cost per $1M volume)."""
+"""Probe live data, rank carry and volume costs, or open the Carry Desk dashboard."""
 import argparse
 import json
 import math
@@ -18,19 +18,21 @@ def table(headers, rows):
     return "\n".join([line(headers), line(["-" * x for x in w])] + [line(r) for r in rows])
 
 
-def load(args):
-    if args.demo:
+def load(demo=False, exchanges=None, pairs=500):
+    if demo:
         print("# DEMO: synthetic data, not live market data", file=sys.stderr)
         return sample.build()
     cmc = CMC()
-    ex = cmc.get("/v5/exchange/derivatives/list", limit=args.exchanges, sort="volume_24h")
+    ex = cmc.get("/v5/exchange/derivatives/list", limit=exchanges or 100, sort="volume_24h")
     fees = engine.parse_fees(ex)
+    # The volume-ranked list can omit venues with verified native intervals.
+    venues = (calibrate.VENUES if exchanges is None
+              else [e["exchange_slug"] for e in ex["exchanges"]])
     perps = []
-    for e in ex["exchanges"]:
+    for venue in venues:
         d = cmc.get("/v5/exchange/derivatives/market-pairs/list/latest",
-                    exchange_id=e["exchange_id"], category="perpetual", limit=args.pairs)
+                    exchange_slug=venue, category="perpetual", limit=pairs)
         native_intervals = {}
-        venue = d.get("exchange_slug")
         if venue in calibrate.NATIVE_FEEDS:
             try:
                 rates = calibrate.NATIVE_FEEDS[venue]()
@@ -38,13 +40,13 @@ def load(args):
             except (OSError, KeyError, ValueError) as exc:
                 print(f"{venue}: interval uncertain ({exc})", file=sys.stderr)
         perps += engine.parse_market_pairs(d, native_intervals)
-    print(f"# {len(perps)} perps from {len(ex['exchanges'])} exchanges, {cmc.credits} credits used",
+    print(f"# {len(perps)} perps from {len(venues)} exchanges, {cmc.credits} credits used",
           file=sys.stderr)
     return perps, fees
 
 
 def run(args, farm):
-    perps, fees = load(args)
+    perps, fees = load(args.demo, args.exchanges, args.pairs)
     intervals = json.load(open(args.intervals)) if args.intervals else None
     uncertain = sum(p.interval_uncertain for p in perps)
     if uncertain and not args.include_uncertain:
@@ -82,21 +84,21 @@ def run(args, farm):
         if o.interval_uncertain:
             print(f"{o.coin} ({o.long_ex}/{o.short_ex}): interval uncertain")
     if any(o.fee_assumed for o in opps):
-        print("\n* fee not reported by CMC for a venue; 5 bps taker assumed")
+        print("\n* fee not reported by CMC for a venue; 5 bps fallback applied")
 
 
 def write_snapshot(path, rows, demo):
     """Publish complete JSON files so a simultaneous backfill never sees a partial poll."""
     if demo:
         rows = [{**row, "demo": True} for row in rows]
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as file:
-        temporary_path = Path(file.name)
-        try:
+    file = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False)
+    temporary_path = Path(file.name)
+    try:
+        with file:
             json.dump(rows, file, indent=2, allow_nan=False)
-            file.close()
-            temporary_path.replace(path)
-        finally:
-            temporary_path.unlink(missing_ok=True)
+        temporary_path.replace(path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
 
 
 def probe(args):
@@ -132,10 +134,13 @@ def main():
     sub.add_parser("calibrate", help="compare CMC and native funding periods")
     pr = sub.add_parser("probe", help="inspect live raw values (needs CMC_PRO_API_KEY)")
     pr.add_argument("--coin", default="BTC")
+    dashboard = sub.add_parser("serve", help="open a local dashboard at http://127.0.0.1:8000")
+    dashboard.add_argument("--demo", action="store_true", help="synthetic data, no API key")
     for name, hold in (("scan", 72.0), ("farm", 4.0)):
         s = sub.add_parser(name)
         s.add_argument("--demo", action="store_true", help="synthetic data, no API key")
-        s.add_argument("--exchanges", type=int, default=8, help="top-N derivatives exchanges by volume")
+        s.add_argument("--exchanges", type=int,
+                       help="use top-N by volume (default: Binance, Bybit and Hyperliquid)")
         s.add_argument("--pairs", type=int, default=500, help="max pairs per exchange (1 credit / 250)")
         s.add_argument("--hold", type=float, default=hold, help="hours each position is held")
         s.add_argument("--top", type=int, default=20)
@@ -151,5 +156,9 @@ def main():
         calibrate.run()
     elif args.cmd == "probe":
         probe(args)
+    elif args.cmd == "serve":
+        from .server import serve
+
+        serve(lambda: load(demo=args.demo), demo=args.demo)
     else:
         run(args, farm=args.cmd == "farm")
