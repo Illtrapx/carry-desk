@@ -52,8 +52,10 @@ class CMC:
                     continue
                 raise CMCError(f"HTTP {e.code} for {path}: {e.read()[:300]!r}") from e
         status = body.get("status", {})
-        if status.get("error_code"):
-            raise CMCError(f"{path}: {status.get('error_message')}")
+        code = status.get("error_code")
+        if code and code != "0":
+            message = status.get("error_message") or "No error message returned"
+            raise CMCError(f"{path} (CMC error {code}): {message}")
         self.credits += status.get("credit_count") or 0
         self._record(path, params, status, body)
         return body["data"]

@@ -53,12 +53,24 @@ Sanity check (unit-tested): zero funding spread and 5 bps taker fees cost $500 p
 Every real call is saved to `evidence/` (request, status, credit count, trimmed response; the API
 key is never written). `evidence/calls.log` is the call history.
 
-## Assumptions to verify (`probe` prints the raw values)
+## Live data verification
 
-1. **Funding interval.** CMC documents no interval field. We assume 8h by default and 1h for
-   Hyperliquid. Override with `--intervals file.json`, e.g. `{"hyperliquid": 8}`.
-2. **Fee units.** We read `maker_fees` / `taker_fees` as percent (0.04 = 0.04%).
-3. **Open interest and volume in USD.** We read them from the converted `quotes[]` object.
+- **Funding period is unverified.** The [live BTC probe](PROBE_OUTPUT.txt) returned
+  `-0.00011564` for Binance BTC/USDT and `-0.0000009947` for Hyperliquid BTC/USDC.
+  Each rate has a quote update timestamp. The API does not identify the funding settlement
+  or the period represented by the rate. Hyperliquid pays hourly using one eighth of its
+  eight-hour calculation. We need CMC's definition of `funding_rate` across venues or
+  matching exchange-native rates and settlement times for the same contracts to establish
+  the conversion. The existing 8h default and 1h Hyperliquid override are provisional.
+  To supply verified periods, pass `--intervals file.json` with a mapping of venue slugs
+  to hours. [Hyperliquid funding documentation](https://hyperliquid.gitbook.io/hyperliquid-docs/trading/funding)
+- **Fees use percentage points.** CMC returned `0.02` maker and `0.05` taker for OKX,
+  matching OKX's published 0.02% and 0.05%. The parser divides the fields by 100 before
+  calculating the round-trip cost. [OKX trading fee rules](https://www.okx.com/help/trading-fee-rules-faq)
+- **Open interest and 24h volume are currency-converted notionals.** A live Binance
+  `convert=USD,EUR` response returned BTC/USDT open interest of about $5.365B and €4.943B,
+  and 24h volume of about $21.345B and €19.664B. The parser selects the entry tagged USD.
+  The request and response sample are in [evidence/](evidence/).
 
 ## Limits
 

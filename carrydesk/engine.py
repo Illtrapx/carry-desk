@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from itertools import permutations
 
 STABLE_QUOTES = {"USDT", "USDC", "FDUSD", "USDE"}
-# ASSUMPTION: CMC documents no funding-interval field. Default 8h; verify with `probe`.
+# Provisional rate periods. The CMC snapshot does not identify the funding period.
 DEFAULT_INTERVAL_H = 8.0
 INTERVAL_H = {"hyperliquid": 1.0}
 DEFAULT_TAKER = 0.0005  # fallback only when CMC has no fee for a venue (flagged in output)
@@ -23,7 +23,7 @@ class Perp:
     crypto_id: int
     exchange: str          # CMC exchange slug
     quote: str
-    funding_rate: float    # fraction per funding interval, exactly as CMC reports it
+    funding_rate: float    # raw CMC funding rate, before applying the configured period
     oi_usd: float
     vol_usd: float
     price: float
@@ -58,8 +58,8 @@ def parse_market_pairs(data):
             continue
         ex = mp.get("exchange") or {"exchange_slug": data.get("exchange_slug")}
         rep = (mp.get("exchange_reported_quotes") or [{}])[0]
-        usd = (mp.get("quotes") or [{}])[0]
-        if rep.get("funding_rate") is None or not ex.get("exchange_slug"):
+        usd = next((q for q in mp.get("quotes") or [] if q.get("convert_symbol") == "USD"), None)
+        if usd is None or rep.get("funding_rate") is None or not ex.get("exchange_slug"):
             continue
         base = mp["market_pair_base"]
         out.append(Perp(
@@ -73,7 +73,7 @@ def parse_market_pairs(data):
 
 def parse_fees(data):
     """/v5/exchange/derivatives/list -> {slug: (maker, taker)} as fractions.
-    ASSUMPTION: CMC reports fees in percent (0.04 == 0.04%). `probe` prints the raw values."""
+    CMC fee values are in percent (0.04 == 0.04%)."""
     fees = {}
     for e in data.get("exchanges", []):
         q = (e.get("quotes") or [{}])[0]

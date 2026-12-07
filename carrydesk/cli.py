@@ -11,7 +11,7 @@ from .cmc import CMC
 def table(headers, rows):
     rows = [[str(c) for c in r] for r in rows]
     w = [max([len(h)] + [len(r[i]) for r in rows]) for i, h in enumerate(headers)]
-    line = lambda r: "  ".join(c.ljust(w[i]) for i, c in enumerate(r))
+    line = lambda r: "  ".join(c.ljust(w[i]) for i, c in enumerate(r)).rstrip()
     return "\n".join([line(headers), line(["-" * x for x in w])] + [line(r) for r in rows])
 
 
@@ -71,19 +71,20 @@ def probe(args):
         rep = (mp.get("exchange_reported_quotes") or [{}])[0]
         usd = (mp.get("quotes") or [{}])[0]
         rows.append([mp["exchange"]["exchange_slug"], mp["market_pair_symbol"], rep.get("funding_rate"),
-                     rep.get("index_basis"), usd.get("open_interest"), usd.get("price")])
+                     rep.get("index_basis"), usd.get("open_interest"), usd.get("price"),
+                     usd.get("volume_24h"), usd.get("convert_symbol"), rep.get("last_updated")])
     rows.sort(key=lambda r: -(r[4] or 0))
     print(f"{args.coin} perpetuals, raw values as returned by CMC:\n")
-    print(table(["exchange", "pair", "funding_rate", "index_basis", "open_interest", "price"], rows[:25]))
+    print(table(["exchange", "pair", "funding_rate", "index_basis", "open_interest", "price",
+                 "volume_24h", "quote_currency", "quote_updated"], rows[:25]))
     ex = cmc.get("/v5/exchange/derivatives/list", limit=8)
     print("\nRaw fee fields:")
     print(table(["exchange", "maker_fees", "taker_fees"],
                 [[e["exchange_slug"], e["quotes"][0].get("maker_fees"), e["quotes"][0].get("taker_fees")]
                  for e in ex["exchanges"]]))
-    print("\nCHECK 1: is Hyperliquid's funding ~8x smaller than the 8h venues on a calm day?"
-          "\n         If yes, CMC reports raw per-interval rates (our default). If similar, CMC"
-          "\n         normalises, so pass --intervals with {\"hyperliquid\": 8}."
-          "\nCHECK 2: are fees like 0.04 (percent) or 0.0004 (fraction)? Engine assumes percent.")
+    print("\nCompare each CMC funding rate with the same contract and funding event at its venue."
+          "\nCross-venue magnitudes cannot establish an interval or normalization factor."
+          "\nCompare raw fees with venue fee schedules. The engine reads 0.04 as 0.04%.")
     print(f"\n{cmc.credits} credits used. Raw evidence saved in ./evidence/")
 
 

@@ -1,0 +1,3 @@
+20261207T101934994246Z GET /v5/cryptocurrency/derivatives/market-pairs/list/latest {"crypto_symbol": "BTC", "category": "perpetual", "limit": 100} -> 200 credits=1
+20261207T101936180951Z GET /v5/exchange/derivatives/list {"limit": 8} -> 200 credits=1
+20261207T101958174059Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_id": 270, "category": "perpetual", "limit": 5, "convert": "USD,EUR"} -> 200 credits=2

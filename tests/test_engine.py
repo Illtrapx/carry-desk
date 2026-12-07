@@ -1,5 +1,6 @@
-import math
+import json
 import unittest
+from pathlib import Path
 
 from carrydesk import engine as E
 from carrydesk.engine import Perp
@@ -9,11 +10,16 @@ def perp(ex, fr, coin="X", cid=1, oi=1e8, vol=1e9):
     return Perp(coin, cid, ex, "USDT", fr, oi, vol, 100.0)
 
 
+def evidence(filename):
+    directory = Path(__file__).resolve().parents[1] / "evidence"
+    return json.loads((directory / filename).read_text())["data_sample"]
+
+
 class EngineTests(unittest.TestCase):
     def test_interval_normalisation(self):
-        # 8h venue at 0.0008 and 1h venue at 0.0001 both pay 0.0001 per hour -> no edge
-        opps = list(E.pair_opps([perp("binance", 0.0008), perp("hyperliquid", 0.0001)],
-                                {}, E.INTERVAL_H, 72, 0.01, False))
+        # Rates for configured 8h and 1h periods both pay 0.0001 per hour.
+        opps = list(E.pair_opps([perp("a", 0.0008), perp("b", 0.0001)],
+                                {}, {"a": 8, "b": 1}, 72, 0.01, False))
         self.assertTrue(all(abs(o.spread_hr) < 1e-12 for o in opps))
 
     def test_cost_per_million_volume_is_fee_rate(self):
@@ -54,7 +60,8 @@ class EngineTests(unittest.TestCase):
                     "market_pair_base": {"symbol": "BTC", "crypto_id": 1},
                     "market_pair_quote": {"symbol": quote},
                     "exchange_reported_quotes": [{"funding_rate": fr}],
-                    "quotes": [{"open_interest": oi, "volume_24h": 1e7, "price": 100}]}
+                    "quotes": [{"convert_symbol": "USD", "open_interest": oi,
+                                "volume_24h": 1e7, "price": 100}]}
         data = {"exchange_slug": "binance", "market_pairs": [
             mp(), mp(quote="USDC", oi=9e6), mp(cat="futures"), mp(outlier=True), mp(quote="BTC"),
             mp(fr=None)]}
@@ -63,9 +70,20 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(E.dedupe(parsed)[0].oi_usd, 9e6)
 
     def test_parse_fees_percent_to_fraction(self):
-        data = {"exchanges": [{"exchange_slug": "binance", "quotes": [{"maker_fees": 0.02, "taker_fees": 0.05}]}]}
-        self.assertEqual(E.parse_fees(data), {"binance": (0.0002, 0.0005)})
+        data = evidence("20261207T101936180951Z_v5_exchange_derivatives_list.json")
+        self.assertEqual(E.parse_fees(data)["binance"], (0.0002, 0.0004))
 
+    def test_parse_uses_usd_quote_when_eur_is_first(self):
+        data = evidence("20261207T101958174059Z_v5_exchange_derivatives_market-pairs_list_latest.json")
+        market = next(pair for pair in data["market_pairs"] if pair["market_pair_symbol"] == "BTC/USDT")
+        usd, eur = market["quotes"]
+        market["quotes"] = [eur, usd]
+        parsed = E.parse_market_pairs({**data, "market_pairs": [market]})
+        self.assertEqual(len(parsed), 1)
+        self.assertEqual(parsed[0].oi_usd, usd["open_interest"])
+        self.assertEqual(parsed[0].vol_usd, usd["volume_24h"])
+        market["quotes"] = [eur]
+        self.assertEqual(E.parse_market_pairs({**data, "market_pairs": [market]}), [])
 
 if __name__ == "__main__":
     unittest.main()
