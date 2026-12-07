@@ -1,0 +1,109 @@
+"""Command line: probe (verify assumptions on live data), scan (carry), farm (cost per $1M volume)."""
+import argparse
+import json
+import math
+import sys
+
+from . import engine, sample
+from .cmc import CMC
+
+
+def table(headers, rows):
+    rows = [[str(c) for c in r] for r in rows]
+    w = [max([len(h)] + [len(r[i]) for r in rows]) for i, h in enumerate(headers)]
+    line = lambda r: "  ".join(c.ljust(w[i]) for i, c in enumerate(r))
+    return "\n".join([line(headers), line(["-" * x for x in w])] + [line(r) for r in rows])
+
+
+def load(args):
+    if args.demo:
+        print("# DEMO: synthetic data, not live market data", file=sys.stderr)
+        return sample.build()
+    cmc = CMC()
+    ex = cmc.get("/v5/exchange/derivatives/list", limit=args.exchanges, sort="volume_24h")
+    fees = engine.parse_fees(ex)
+    perps = []
+    for e in ex["exchanges"]:
+        d = cmc.get("/v5/exchange/derivatives/market-pairs/list/latest",
+                    exchange_id=e["exchange_id"], category="perpetual", limit=args.pairs)
+        perps += engine.parse_market_pairs(d)
+    print(f"# {len(perps)} perps from {len(ex['exchanges'])} exchanges, {cmc.credits} credits used",
+          file=sys.stderr)
+    return perps, fees
+
+
+def run(args, farm):
+    perps, fees = load(args)
+    intervals = json.load(open(args.intervals)) if args.intervals else None
+    opps = engine.rank(perps, fees, hold_hours=args.hold, top=args.top, intervals=intervals,
+                       min_oi=args.min_oi, min_vol=args.min_vol, min_capacity=args.min_capacity,
+                       maker=args.maker)
+    if args.json:
+        rows = [{k: (None if isinstance(v, float) and math.isinf(v) else v) for k, v in o.__dict__.items()}
+                for o in opps]
+        json.dump(rows, open(args.json, "w"), indent=2)
+    if farm:
+        print(f"Cheapest way to generate $1M of volume (hold {args.hold:g}h per cycle, "
+              f"{'maker' if args.maker else 'taker'} fees)\n")
+        print(table(["coin", "long", "short", "$/1M vol", "fees bps", "capacity $"],
+                    [[o.coin, o.long_ex, o.short_ex, f"{o.cost_per_m_volume:,.0f}",
+                      f"{o.fee_roundtrip * 1e4:.1f}{'*' if o.fee_assumed else ''}",
+                      f"{o.capacity_usd:,.0f}"] for o in opps]))
+    else:
+        print(f"Best cross-venue carry, net of fees, held {args.hold:g}h\n")
+        print(table(["coin", "long", "short", "gross APR", "fees bps", f"net/{args.hold:g}h", "breakeven h", "capacity $"],
+                    [[o.coin, o.long_ex, o.short_ex, f"{o.gross_apr:.1%}",
+                      f"{o.fee_roundtrip * 1e4:.1f}{'*' if o.fee_assumed else ''}",
+                      f"{o.net_over_hold:.3%}",
+                      "inf" if math.isinf(o.breakeven_h) else f"{o.breakeven_h:.1f}",
+                      f"{o.capacity_usd:,.0f}"] for o in opps]))
+    if any(o.fee_assumed for o in opps):
+        print("\n* fee not reported by CMC for a venue; 5 bps taker assumed")
+
+
+def probe(args):
+    """Print raw values so you can confirm funding interval and fee units BEFORE trusting rankings."""
+    cmc = CMC()
+    d = cmc.get("/v5/cryptocurrency/derivatives/market-pairs/list/latest",
+                crypto_symbol=args.coin, category="perpetual", limit=100)
+    rows = []
+    for mp in d["market_pairs"]:
+        rep = (mp.get("exchange_reported_quotes") or [{}])[0]
+        usd = (mp.get("quotes") or [{}])[0]
+        rows.append([mp["exchange"]["exchange_slug"], mp["market_pair_symbol"], rep.get("funding_rate"),
+                     rep.get("index_basis"), usd.get("open_interest"), usd.get("price")])
+    rows.sort(key=lambda r: -(r[4] or 0))
+    print(f"{args.coin} perpetuals, raw values as returned by CMC:\n")
+    print(table(["exchange", "pair", "funding_rate", "index_basis", "open_interest", "price"], rows[:25]))
+    ex = cmc.get("/v5/exchange/derivatives/list", limit=8)
+    print("\nRaw fee fields:")
+    print(table(["exchange", "maker_fees", "taker_fees"],
+                [[e["exchange_slug"], e["quotes"][0].get("maker_fees"), e["quotes"][0].get("taker_fees")]
+                 for e in ex["exchanges"]]))
+    print("\nCHECK 1: is Hyperliquid's funding ~8x smaller than the 8h venues on a calm day?"
+          "\n         If yes, CMC reports raw per-interval rates (our default). If similar, CMC"
+          "\n         normalises, so pass --intervals with {\"hyperliquid\": 8}."
+          "\nCHECK 2: are fees like 0.04 (percent) or 0.0004 (fraction)? Engine assumes percent.")
+    print(f"\n{cmc.credits} credits used. Raw evidence saved in ./evidence/")
+
+
+def main():
+    p = argparse.ArgumentParser(prog="carrydesk", description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    pr = sub.add_parser("probe", help="inspect live raw values (needs CMC_PRO_API_KEY)")
+    pr.add_argument("--coin", default="BTC")
+    for name, hold in (("scan", 72.0), ("farm", 4.0)):
+        s = sub.add_parser(name)
+        s.add_argument("--demo", action="store_true", help="synthetic data, no API key")
+        s.add_argument("--exchanges", type=int, default=8, help="top-N derivatives exchanges by volume")
+        s.add_argument("--pairs", type=int, default=500, help="max pairs per exchange (1 credit / 250)")
+        s.add_argument("--hold", type=float, default=hold, help="hours each position is held")
+        s.add_argument("--top", type=int, default=20)
+        s.add_argument("--min-oi", type=float, default=2e6)
+        s.add_argument("--min-vol", type=float, default=5e6)
+        s.add_argument("--min-capacity", type=float, default=0.0, help="min USD size per leg (1%% of min OI)")
+        s.add_argument("--maker", action="store_true", help="use maker instead of taker fees")
+        s.add_argument("--intervals", help='JSON file {"exchange_slug": funding_interval_hours}')
+        s.add_argument("--json", help="also write results to this JSON file")
+    args = p.parse_args()
+    probe(args) if args.cmd == "probe" else run(args, farm=args.cmd == "farm")

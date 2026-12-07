@@ -1,0 +1,140 @@
+"""Carry Desk core: CMC derivative quotes -> net-of-fee carry and farming-cost rankings.
+
+Convention: we go LONG on venue `a` and SHORT on venue `b`. With positive funding, shorts
+are paid and longs pay, so the hourly funding we earn is  rate_b/h - rate_a/h.
+"""
+from __future__ import annotations
+
+import math
+from collections import defaultdict
+from dataclasses import dataclass
+from itertools import permutations
+
+STABLE_QUOTES = {"USDT", "USDC", "FDUSD", "USDE"}
+# ASSUMPTION: CMC documents no funding-interval field. Default 8h; verify with `probe`.
+DEFAULT_INTERVAL_H = 8.0
+INTERVAL_H = {"hyperliquid": 1.0}
+DEFAULT_TAKER = 0.0005  # fallback only when CMC has no fee for a venue (flagged in output)
+
+
+@dataclass(frozen=True)
+class Perp:
+    coin: str
+    crypto_id: int
+    exchange: str          # CMC exchange slug
+    quote: str
+    funding_rate: float    # fraction per funding interval, exactly as CMC reports it
+    oi_usd: float
+    vol_usd: float
+    price: float
+
+
+@dataclass
+class Opp:
+    coin: str
+    long_ex: str
+    short_ex: str
+    long_rate_hr: float
+    short_rate_hr: float
+    spread_hr: float       # net funding earned per hour, fraction of notional
+    gross_apr: float
+    fee_roundtrip: float   # open+close on both legs, fraction of notional
+    fee_assumed: bool
+    hold_hours: float
+    net_over_hold: float   # after fees, fraction of notional
+    breakeven_h: float
+    capacity_usd: float
+    cost_per_m_volume: float  # USD cost to generate $1M of traded volume (negative = paid)
+
+
+def parse_market_pairs(data):
+    """CMC derivative market_pairs (by exchange OR by crypto) -> usable stable-quoted perps."""
+    out = []
+    for mp in data.get("market_pairs", []):
+        if mp.get("category") != "perpetual" or mp.get("outlier_detected") or mp.get("exclusions"):
+            continue
+        quote = (mp.get("market_pair_quote") or {}).get("symbol")
+        if quote not in STABLE_QUOTES:
+            continue
+        ex = mp.get("exchange") or {"exchange_slug": data.get("exchange_slug")}
+        rep = (mp.get("exchange_reported_quotes") or [{}])[0]
+        usd = (mp.get("quotes") or [{}])[0]
+        if rep.get("funding_rate") is None or not ex.get("exchange_slug"):
+            continue
+        base = mp["market_pair_base"]
+        out.append(Perp(
+            coin=base["symbol"], crypto_id=base["crypto_id"], exchange=ex["exchange_slug"],
+            quote=quote, funding_rate=float(rep["funding_rate"]),
+            oi_usd=float(usd.get("open_interest") or 0), vol_usd=float(usd.get("volume_24h") or 0),
+            price=float(usd.get("price") or 0),
+        ))
+    return out
+
+
+def parse_fees(data):
+    """/v5/exchange/derivatives/list -> {slug: (maker, taker)} as fractions.
+    ASSUMPTION: CMC reports fees in percent (0.04 == 0.04%). `probe` prints the raw values."""
+    fees = {}
+    for e in data.get("exchanges", []):
+        q = (e.get("quotes") or [{}])[0]
+        if q.get("taker_fees") is not None:
+            fees[e["exchange_slug"]] = (float(q.get("maker_fees") or 0) / 100, float(q["taker_fees"]) / 100)
+    return fees
+
+
+def dedupe(perps):
+    """One row per (coin, exchange): keep the deepest market (highest open interest)."""
+    best = {}
+    for p in perps:
+        k = (p.crypto_id, p.exchange)
+        if k not in best or p.oi_usd > best[k].oi_usd:
+            best[k] = p
+    return list(best.values())
+
+
+def _fee(slug, fees, maker):
+    f = fees.get(slug)
+    if f is None:
+        return DEFAULT_TAKER, True
+    return (f[0] if maker else f[1]), False
+
+
+def pair_opps(venues, fees, intervals, hold_hours, size_frac, maker):
+    for a, b in permutations(venues, 2):
+        ha = a.funding_rate / intervals.get(a.exchange, DEFAULT_INTERVAL_H)
+        hb = b.funding_rate / intervals.get(b.exchange, DEFAULT_INTERVAL_H)
+        spread = hb - ha
+        fa, assumed_a = _fee(a.exchange, fees, maker)
+        fb, assumed_b = _fee(b.exchange, fees, maker)
+        fee_rt = 2 * (fa + fb)  # each leg is opened and closed once
+        net = spread * hold_hours - fee_rt
+        yield Opp(
+            coin=a.coin, long_ex=a.exchange, short_ex=b.exchange,
+            long_rate_hr=ha, short_rate_hr=hb, spread_hr=spread, gross_apr=spread * 24 * 365,
+            fee_roundtrip=fee_rt, fee_assumed=assumed_a or assumed_b, hold_hours=hold_hours,
+            net_over_hold=net, breakeven_h=(fee_rt / spread if spread > 0 else math.inf),
+            capacity_usd=size_frac * min(a.oi_usd, b.oi_usd),
+            cost_per_m_volume=-net / 4 * 1e6,  # one cycle trades 4x notional (2 legs x open+close)
+        )
+
+
+def rank(perps, fees, hold_hours=72.0, top=20, intervals=None, min_oi=2e6, min_vol=5e6,
+         size_frac=0.01, min_capacity=0.0, maker=False):
+    """Best (long venue, short venue) pair per coin, ranked by net result over `hold_hours`.
+
+    Carry mode and farming mode are the same math at different horizons: a long hold shows
+    funding edge, a short hold (hours) shows the fee-dominated cost of churning volume.
+    """
+    iv = {**INTERVAL_H, **(intervals or {})}
+    by_coin = defaultdict(list)
+    for p in dedupe(perps):
+        if p.oi_usd >= min_oi and p.vol_usd >= min_vol:
+            by_coin[p.crypto_id].append(p)
+    best = []
+    for venues in by_coin.values():
+        cands = [o for o in pair_opps(venues, fees, iv, hold_hours, size_frac, maker)
+                 if o.capacity_usd >= min_capacity]
+        if cands:
+            best.append(max(cands, key=lambda o: o.net_over_hold))
+    best.sort(key=lambda o: o.net_over_hold, reverse=True)
+    return best[:top]
