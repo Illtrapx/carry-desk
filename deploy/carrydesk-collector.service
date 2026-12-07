@@ -1,0 +1,13 @@
+[Unit]
+Description=Carry Desk live snapshot collector
+
+[Service]
+Type=simple
+WorkingDirectory=%h/carry-desk
+ExecStart=/usr/bin/python3 -m carrydesk collect --interval 1800 --out snapshots/
+Restart=on-failure
+RestartSec=30
+TimeoutStopSec=300
+
+[Install]
+WantedBy=default.target

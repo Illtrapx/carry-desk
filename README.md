@@ -38,7 +38,7 @@ Native interval feeds ----+--> engine.rank
               v                    v                      v
           scan / farm         dashboard                 watch
               |                    ^                      |
-          scan --json              |                      |
+    collect / scan --json         |                      |
               v                    |                      v
          snapshots/*.json ----> store.py <------------- poll
                                    |                      |
@@ -50,7 +50,26 @@ Native interval feeds ----+--> engine.rank
                                    +--> dashboard streaks
 ```
 
-## Watch and history
+## Collector, alerts and history
+
+Keep this command running to collect live snapshots every 30 minutes. It records successful polls in SQLite, writes epoch-named JSON files and logs one summary per poll. It skips failed polls and stops cleanly on SIGTERM.
+
+```sh
+python3 -m carrydesk collect --interval 1800 --out snapshots/
+```
+
+For Linux, [the systemd user unit](deploy/carrydesk-collector.service) expects a checkout at `~/carry-desk`. Adjust the working directory if needed. With the key already exported in your shell, install and start the unit.
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp deploy/carrydesk-collector.service ~/.config/systemd/user/
+systemctl --user import-environment CMC_PRO_API_KEY
+systemctl --user daemon-reload
+systemctl --user enable --now carrydesk-collector.service
+journalctl --user -u carrydesk-collector.service -f
+```
+
+Run `watch` separately for alerts.
 
 ```sh
 python3 -m carrydesk watch --once --min-persist 1
@@ -61,9 +80,9 @@ Both commands read live markets, record observations and print qualifying alerts
 
 For actual delivery, set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in the environment and run `python3 -m carrydesk watch --live`. The default thresholds match the second example. Ctrl-C stops the loop.
 
-`store.py` imports epoch-named `snapshots/*.json` from earlier scans, then records live scans in the ignored SQLite file `history.db`. A timestamp identifies a single poll, even on reimport. A streak counts consecutive positive net returns for the same coin, long venue and short venue. A missing pair, an empty scan, a nonpositive result or a gap longer than twice the median polling interval breaks the streak. Stable hours measure elapsed time from the first positive poll to the latest. A single observation spans zero hours.
+`store.py` imports epoch-named `snapshots/*.json` from earlier scans, then records live scans in the ignored SQLite file `history.db`. A timestamp identifies a single poll, even on reimport. A streak counts consecutive positive net returns for the same coin, long venue and short venue. A missing pair in a successful poll, a nonpositive result or a gap longer than twice the median polling interval breaks the streak. Failed and empty polls are skipped, so they affect persistence only when they cause a long gap. Stable hours measure elapsed time from the first positive poll to the latest. A single observation spans zero hours.
 
-Only live `scan --json` exports and `watch` record collector polls. A narrower scan, a different hold time or a change in polling cadence can change streaks. Use consistent settings for comparable observations. For databases from older versions, whole-second timestamps identify the old JSON exports. Untagged fractional timestamps are excluded from streaks and the median interval because earlier dashboard versions also used them. Historical rows stay in the database.
+Only live `collect`, `scan --json` exports and `watch` record collector polls. A narrower scan, a different hold time or a change in polling cadence can change streaks. Use consistent settings for comparable observations. For databases from older versions, whole-second timestamps identify the old JSON exports. Untagged fractional timestamps are excluded from streaks and the median interval because earlier dashboard versions also used them. Historical rows stay in the database.
 
 ## Reading the estimates
 

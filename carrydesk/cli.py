@@ -123,14 +123,15 @@ def run(args, farm):
             print(report.summary(len(opps)), file=sys.stderr)
     rows = engine.opportunity_rows(opps)
     if args.json:
-        write_snapshot(Path(args.json), rows, args.demo)
-    if args.json and not farm and not args.demo:
-        timestamp = time.time()
-        path = Path(args.json).resolve()
-        if path.parent == store.SNAPSHOT_DIR and path.stem.isascii() and path.stem.isdecimal():
-            timestamp = int(path.stem)
-        with store.History() as history:
-            history.record(timestamp, rows)
+        path = Path(args.json)
+        if farm or args.demo:
+            write_snapshot(path, rows, args.demo)
+        else:
+            timestamp = time.time()
+            resolved = path.resolve()
+            if resolved.parent == store.SNAPSHOT_DIR and path.stem.isascii() and path.stem.isdecimal():
+                timestamp = int(path.stem)
+            save_collector_snapshot(path, rows, timestamp)
     if farm:
         print(f"Cheapest way to generate $1M of volume (hold {args.hold:g}h per cycle, "
               f"{'maker' if args.maker else 'taker'} fees)\n")
@@ -151,6 +152,12 @@ def run(args, farm):
             print(f"{o.coin} ({o.long_ex}/{o.short_ex}): interval uncertain")
     if any(o.fee_assumed for o in opps):
         print("\n* fee not reported by CMC for a venue; 5 bps fallback applied")
+
+
+def save_collector_snapshot(path, rows, timestamp):
+    write_snapshot(path, rows, demo=False)
+    with store.History() as history:
+        history.record(timestamp, rows)
 
 
 def write_snapshot(path, rows, demo):
@@ -207,6 +214,9 @@ def main():
     dashboard.add_argument("--no-record", action="store_true", default=True,
                            help="read collector history without writing (always enabled)")
     dashboard.add_argument("--demo", action="store_true", help="synthetic data, no API key")
+    collect = sub.add_parser("collect", help="record live snapshots periodically")
+    collect.add_argument("--interval", type=int, default=1800, help="seconds between polls (default: %(default)s)")
+    collect.add_argument("--out", type=Path, default=store.SNAPSHOT_DIR, help="output directory (default: snapshots/)")
     watch = sub.add_parser("watch", help="watch live carry opportunities (dry-run by default)")
     watch.add_argument("--interval", type=float, default=60, help="seconds between polls")
     watch.add_argument("--alert-net", type=float, default=0.001, help="72h net fraction, e.g. 0.001 for 0.1%%")
@@ -237,6 +247,12 @@ def main():
         calibrate.run()
     elif args.cmd == "probe":
         probe(args)
+    elif args.cmd == "collect":
+        from . import collector
+
+        if args.interval < 1:
+            p.error("--interval must be at least 1 second")
+        collector.run(args.interval, args.out, scan_opportunities, save_collector_snapshot)
     elif args.cmd == "watch":
         from .watch import run as watch_markets
 
