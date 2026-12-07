@@ -136,6 +136,16 @@ def main():
     pr.add_argument("--coin", default="BTC")
     dashboard = sub.add_parser("serve", help="open a local dashboard at http://127.0.0.1:8000")
     dashboard.add_argument("--demo", action="store_true", help="synthetic data, no API key")
+    watch = sub.add_parser("watch", help="watch live carry opportunities (dry-run by default)")
+    watch.add_argument("--interval", type=float, default=60, help="seconds between polls")
+    watch.add_argument("--alert-net", type=float, default=0.001, help="72h net fraction, e.g. 0.001 for 0.1%%")
+    watch.add_argument("--min-capacity", type=float, default=10000, help="minimum USD per leg")
+    watch.add_argument("--min-persist", type=int, default=2, help="consecutive positive snapshots")
+    watch.add_argument("--cooldown", type=float, default=3600, help="seconds between alerts for the same pair")
+    watch.add_argument("--once", action="store_true", help="poll once and exit")
+    delivery = watch.add_mutually_exclusive_group()
+    delivery.add_argument("--live", action="store_true", help="send qualifying alerts via Telegram")
+    delivery.add_argument("--dry-run", action="store_true", help="print qualifying alerts (default)")
     for name, hold in (("scan", 72.0), ("farm", 4.0)):
         s = sub.add_parser(name)
         s.add_argument("--demo", action="store_true", help="synthetic data, no API key")
@@ -156,6 +166,14 @@ def main():
         calibrate.run()
     elif args.cmd == "probe":
         probe(args)
+    elif args.cmd == "watch":
+        from .watch import run as watch_markets
+
+        if not all(map(math.isfinite, (args.interval, args.alert_net, args.min_capacity, args.cooldown))):
+            p.error("watch thresholds must be finite")
+        if args.interval <= 0 or min(args.min_capacity, args.min_persist, args.cooldown) < 0:
+            p.error("interval must be positive and capacity, persistence and cooldown nonnegative")
+        watch_markets(args, load)
     elif args.cmd == "serve":
         from .server import serve
 
