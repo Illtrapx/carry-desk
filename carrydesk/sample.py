@@ -16,5 +16,6 @@ def build():
     perps = []
     for i, (coin, venues) in enumerate(_FUNDING.items(), start=1):
         for ex, fr in venues.items():
-            perps.append(Perp(coin, i, ex, "USDT", fr, _SCALE[coin], _SCALE[coin] * 4, 100.0))
+            perps.append(Perp(coin, i, ex, "USDT", fr, _SCALE[coin], _SCALE[coin] * 4, 100.0,
+                              1 if ex == "hyperliquid" else 8))
     return perps, dict(FEES)

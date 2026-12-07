@@ -6,8 +6,8 @@ from carrydesk import engine as E
 from carrydesk.engine import Perp
 
 
-def perp(ex, fr, coin="X", cid=1, oi=1e8, vol=1e9):
-    return Perp(coin, cid, ex, "USDT", fr, oi, vol, 100.0)
+def perp(ex, fr, coin="X", cid=1, oi=1e8, vol=1e9, hours=8):
+    return Perp(coin, cid, ex, "USDT", fr, oi, vol, 100.0, hours)
 
 
 def evidence(filename):
@@ -33,6 +33,18 @@ class EngineTests(unittest.TestCase):
         self.assertEqual((best.long_ex, best.short_ex), ("a", "b"))
         self.assertAlmostEqual(best.spread_hr, (0.0005 - 0.0001) / 8)
         self.assertGreater(best.net_over_hold, 0)
+
+    def test_raw_intervals_and_default_exclusions(self):
+        hourly = perp("hyperliquid", 0.0001, hours=1)
+        four_hour = perp("binance", 0.0004, hours=4)
+        unknown = perp("bybit", 0.0008, hours=None)
+        self.assertFalse(hourly.interval_uncertain)
+        self.assertTrue(four_hour.interval_uncertain)
+        self.assertTrue(unknown.interval_uncertain)
+        self.assertEqual(E.rank([hourly, four_hour, unknown], {}), [])
+        result = E.rank([hourly, four_hour], {}, include_uncertain=True)[0]
+        self.assertTrue(result.interval_uncertain)
+        self.assertAlmostEqual(result.spread_hr, 0)
 
     def test_breakeven_hours(self):
         fees = {"a": (0, 0.0005), "b": (0, 0.0005)}
@@ -72,6 +84,13 @@ class EngineTests(unittest.TestCase):
     def test_parse_fees_percent_to_fraction(self):
         data = evidence("20261207T101936180951Z_v5_exchange_derivatives_list.json")
         self.assertEqual(E.parse_fees(data)["binance"], (0.0002, 0.0004))
+
+    def test_native_interval_applies_only_to_matching_contract(self):
+        data = evidence("20261207T101958174059Z_v5_exchange_derivatives_market-pairs_list_latest.json")
+        perps = E.parse_market_pairs(data, {"BTC": 8})
+        btc = {p.quote: p for p in perps if p.coin == "BTC"}
+        self.assertEqual(btc["USDT"].native_interval_h, 8)
+        self.assertTrue(btc["USDC"].interval_uncertain)
 
     def test_parse_uses_usd_quote_when_eur_is_first(self):
         data = evidence("20261207T101958174059Z_v5_exchange_derivatives_market-pairs_list_latest.json")

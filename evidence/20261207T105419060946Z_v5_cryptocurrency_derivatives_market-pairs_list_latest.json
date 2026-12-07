@@ -1,0 +1,275 @@
+{
+  "request": {
+    "path": "/v5/cryptocurrency/derivatives/market-pairs/list/latest",
+    "params": {
+      "crypto_symbol": "ETH",
+      "category": "perpetual",
+      "convert": "USD",
+      "limit": 500
+    }
+  },
+  "status": {
+    "timestamp": "2026-12-07T10:54:18.238Z",
+    "error_code": "0",
+    "error_message": "",
+    "elapsed": 124,
+    "credit_count": 1
+  },
+  "data_sample": {
+    "crypto_id": 1027,
+    "crypto_name": "Ethereum",
+    "symbol": "ETH",
+    "num_market_pairs": 176,
+    "market_pairs": [
+      {
+        "market_id": 47205,
+        "market_pair_symbol": "ETH/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 270,
+          "exchange_name": "Binance",
+          "exchange_slug": "binance"
+        },
+        "market_pair_base": {
+          "crypto_id": 1027,
+          "symbol": "ETH",
+          "exchange_symbol": "ETH",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 1486.14,
+            "volume_24h_base": 5952425.91518969,
+            "volume_24h_quote": 8846138249.6,
+            "open_interest": 3955214874.48096,
+            "index_price": 1485.37591646,
+            "index_basis": 0.00016332258883,
+            "funding_rate": -8.83e-06,
+            "last_updated": "2026-12-07T10:51:17.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 1485.13332102,
+            "volume_24h": 8840622853.518805,
+            "open_interest": 3955214874.48096,
+            "last_updated": "2026-12-07T10:51:17.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 1641276,
+        "market_pair_symbol": "ETH/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 33206,
+          "exchange_name": "CrypFine",
+          "exchange_slug": "crypfine"
+        },
+        "market_pair_base": {
+          "crypto_id": 1027,
+          "symbol": "ETH",
+          "exchange_symbol": "ETH",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 1486.63,
+            "volume_24h_base": 5060748.0,
+            "volume_24h_quote": 7523459799.24,
+            "open_interest": 9323936.0,
+            "index_price": 1486.15544724,
+            "index_basis": 0.00030846274026,
+            "funding_rate": 1.1e-05,
+            "last_updated": "2026-12-07T10:48:15.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 1485.69702366,
+            "volume_24h": 7518738241.077416,
+            "open_interest": 9323936.0,
+            "last_updated": "2026-12-07T10:48:15.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 48217,
+        "market_pair_symbol": "ETH/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 294,
+          "exchange_name": "OKX",
+          "exchange_slug": "okx"
+        },
+        "market_pair_base": {
+          "crypto_id": 1027,
+          "symbol": "ETH",
+          "exchange_symbol": "ETH",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 1485.1,
+            "volume_24h_base": 4888162.771,
+            "volume_24h_quote": 7259410531.2121,
+            "open_interest": 1049220376.4469596,
+            "index_price": 1485.7956638,
+            "index_basis": 0.00102070926775,
+            "funding_rate": -1.65058813443e-05,
+            "last_updated": "2026-12-07T10:48:35.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 1484.2790984,
+            "volume_24h": 7255409091.546064,
+            "open_interest": 1049220376.4469596,
+            "last_updated": "2026-12-07T10:48:35.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 83658,
+        "market_pair_symbol": "ETH/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [
+          "price"
+        ],
+        "exchange": {
+          "exchange_id": 407,
+          "exchange_name": "DigiFinex",
+          "exchange_slug": "digifinex"
+        },
+        "market_pair_base": {
+          "crypto_id": 1027,
+          "symbol": "ETH",
+          "exchange_symbol": "ETH",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 1486.27,
+            "volume_24h_base": 4726148.66,
+            "volume_24h_quote": 7024332968.8982,
+            "open_interest": 2221597546.7926,
+            "index_price": 1486.10547732,
+            "index_basis": 0.0005667460168,
+            "funding_rate": 0,
+            "last_updated": "2026-12-07T10:51:16.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 1485.26323296,
+            "volume_24h": 7019574838.219461,
+            "open_interest": 2221597546.7926,
+            "last_updated": "2026-12-07T10:51:16.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 975941,
+        "market_pair_symbol": "ETH/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [
+          "price"
+        ],
+        "exchange": {
+          "exchange_id": 1645,
+          "exchange_name": "Tapbit",
+          "exchange_slug": "tapbit"
+        },
+        "market_pair_base": {
+          "crypto_id": 1027,
+          "symbol": "ETH",
+          "exchange_symbol": "ETH",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 1486.4,
+            "volume_24h_base": 4518882.944,
+            "volume_24h_quote": 6716867607.9616,
+            "open_interest": 346588002.3336984,
+            "index_price": 1485.50583826,
+            "index_basis": 7.586194151e-05,
+            "funding_rate": -1.1e-05,
+            "last_updated": "2026-12-07T10:51:15.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 1485.3931449,
+            "volume_24h": 6712317747.644332,
+            "open_interest": 346588002.3336984,
+            "last_updated": "2026-12-07T10:51:15.000Z"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from itertools import permutations
 
 STABLE_QUOTES = {"USDT", "USDC", "FDUSD", "USDE"}
-# Provisional rate periods. The CMC snapshot does not identify the funding period.
+# Calibrated raw rates use each contract's native settlement period.
 DEFAULT_INTERVAL_H = 8.0
 INTERVAL_H = {"hyperliquid": 1.0}
 DEFAULT_TAKER = 0.0005  # fallback only when CMC has no fee for a venue (flagged in output)
@@ -27,6 +27,15 @@ class Perp:
     oi_usd: float
     vol_usd: float
     price: float
+    native_interval_h: float | None = None
+
+    def hourly_rate(self, overrides):
+        hours = self.native_interval_h or INTERVAL_H.get(self.exchange, DEFAULT_INTERVAL_H)
+        return self.funding_rate / overrides.get(self.exchange, hours)
+
+    @property
+    def interval_uncertain(self):
+        return self.native_interval_h != INTERVAL_H.get(self.exchange, DEFAULT_INTERVAL_H)
 
 
 @dataclass
@@ -45,9 +54,10 @@ class Opp:
     breakeven_h: float
     capacity_usd: float
     cost_per_m_volume: float  # USD cost to generate $1M of traded volume (negative = paid)
+    interval_uncertain: bool = False
 
 
-def parse_market_pairs(data):
+def parse_market_pairs(data, native_intervals=None):
     """CMC derivative market_pairs (by exchange OR by crypto) -> usable stable-quoted perps."""
     out = []
     for mp in data.get("market_pairs", []):
@@ -62,11 +72,15 @@ def parse_market_pairs(data):
         if usd is None or rep.get("funding_rate") is None or not ex.get("exchange_slug"):
             continue
         base = mp["market_pair_base"]
+        hours = None
+        native_quote = "USDC" if ex["exchange_slug"] == "hyperliquid" else "USDT"
+        if native_intervals and quote == native_quote and mp.get("market_pair_symbol") == f"{base['symbol']}/{quote}":
+            hours = native_intervals.get(base.get("exchange_symbol") or base["symbol"])
         out.append(Perp(
             coin=base["symbol"], crypto_id=base["crypto_id"], exchange=ex["exchange_slug"],
             quote=quote, funding_rate=float(rep["funding_rate"]),
             oi_usd=float(usd.get("open_interest") or 0), vol_usd=float(usd.get("volume_24h") or 0),
-            price=float(usd.get("price") or 0),
+            price=float(usd.get("price") or 0), native_interval_h=hours,
         ))
     return out
 
@@ -101,8 +115,8 @@ def _fee(slug, fees, maker):
 
 def pair_opps(venues, fees, intervals, hold_hours, size_frac, maker):
     for a, b in permutations(venues, 2):
-        ha = a.funding_rate / intervals.get(a.exchange, DEFAULT_INTERVAL_H)
-        hb = b.funding_rate / intervals.get(b.exchange, DEFAULT_INTERVAL_H)
+        ha = a.hourly_rate(intervals)
+        hb = b.hourly_rate(intervals)
         spread = hb - ha
         fa, assumed_a = _fee(a.exchange, fees, maker)
         fb, assumed_b = _fee(b.exchange, fees, maker)
@@ -111,6 +125,7 @@ def pair_opps(venues, fees, intervals, hold_hours, size_frac, maker):
         yield Opp(
             coin=a.coin, long_ex=a.exchange, short_ex=b.exchange,
             long_rate_hr=ha, short_rate_hr=hb, spread_hr=spread, gross_apr=spread * 24 * 365,
+            interval_uncertain=a.interval_uncertain or b.interval_uncertain,
             fee_roundtrip=fee_rt, fee_assumed=assumed_a or assumed_b, hold_hours=hold_hours,
             net_over_hold=net, breakeven_h=(fee_rt / spread if spread > 0 else math.inf),
             capacity_usd=size_frac * min(a.oi_usd, b.oi_usd),
@@ -119,20 +134,20 @@ def pair_opps(venues, fees, intervals, hold_hours, size_frac, maker):
 
 
 def rank(perps, fees, hold_hours=72.0, top=20, intervals=None, min_oi=2e6, min_vol=5e6,
-         size_frac=0.01, min_capacity=0.0, maker=False):
+         size_frac=0.01, min_capacity=0.0, maker=False, include_uncertain=False):
     """Best (long venue, short venue) pair per coin, ranked by net result over `hold_hours`.
 
     Carry mode and farming mode are the same math at different horizons: a long hold shows
     funding edge, a short hold (hours) shows the fee-dominated cost of churning volume.
     """
-    iv = {**INTERVAL_H, **(intervals or {})}
+    eligible = (p for p in perps if include_uncertain or not p.interval_uncertain)
     by_coin = defaultdict(list)
-    for p in dedupe(perps):
+    for p in dedupe(eligible):
         if p.oi_usd >= min_oi and p.vol_usd >= min_vol:
             by_coin[p.crypto_id].append(p)
     best = []
     for venues in by_coin.values():
-        cands = [o for o in pair_opps(venues, fees, iv, hold_hours, size_frac, maker)
+        cands = [o for o in pair_opps(venues, fees, intervals or {}, hold_hours, size_frac, maker)
                  if o.capacity_usd >= min_capacity]
         if cands:
             best.append(max(cands, key=lambda o: o.net_over_hold))

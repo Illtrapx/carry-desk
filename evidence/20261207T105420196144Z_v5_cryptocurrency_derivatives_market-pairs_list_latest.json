@@ -1,0 +1,273 @@
+{
+  "request": {
+    "path": "/v5/cryptocurrency/derivatives/market-pairs/list/latest",
+    "params": {
+      "crypto_symbol": "SOL",
+      "category": "perpetual",
+      "convert": "USD",
+      "limit": 500
+    }
+  },
+  "status": {
+    "timestamp": "2026-12-07T10:54:19.916Z",
+    "error_code": "0",
+    "error_message": "",
+    "elapsed": 524,
+    "credit_count": 1
+  },
+  "data_sample": {
+    "crypto_id": 5426,
+    "crypto_name": "Solana",
+    "symbol": "SOL",
+    "num_market_pairs": 153,
+    "market_pairs": [
+      {
+        "market_id": 975946,
+        "market_pair_symbol": "SOL/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [
+          "price"
+        ],
+        "exchange": {
+          "exchange_id": 1645,
+          "exchange_name": "Tapbit",
+          "exchange_slug": "tapbit"
+        },
+        "market_pair_base": {
+          "crypto_id": 5426,
+          "symbol": "SOL",
+          "exchange_symbol": "SOL",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 62.231,
+            "volume_24h_base": 34534319.04,
+            "volume_24h_quote": 2149105208.17824,
+            "open_interest": 12759184.93927548,
+            "index_price": 62.21255277,
+            "index_basis": 0.00038105969012,
+            "funding_rate": 2.7e-05,
+            "last_updated": "2026-12-07T10:51:15.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 62.18884607,
+            "volume_24h": 2147649450.959989,
+            "open_interest": 12759184.93927548,
+            "last_updated": "2026-12-07T10:51:15.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 67944,
+        "market_pair_symbol": "SOL/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 270,
+          "exchange_name": "Binance",
+          "exchange_slug": "binance"
+        },
+        "market_pair_base": {
+          "crypto_id": 5426,
+          "symbol": "SOL",
+          "exchange_symbol": "SOL",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 62.21,
+            "volume_24h_base": 32596964.9691818,
+            "volume_24h_quote": 2027857190.7328,
+            "open_interest": 626246947.8387,
+            "index_price": 62.18257081,
+            "index_basis": 0.00023656971312,
+            "funding_rate": -2.645e-05,
+            "last_updated": "2026-12-07T10:51:17.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 62.1678603,
+            "volume_24h": 2026394138.933503,
+            "open_interest": 626246947.8387,
+            "last_updated": "2026-12-07T10:51:17.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 1335251,
+        "market_pair_symbol": "SOL/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 10153,
+          "exchange_name": "Ourbit",
+          "exchange_slug": "ourbit"
+        },
+        "market_pair_base": {
+          "crypto_id": 5426,
+          "symbol": "SOL",
+          "exchange_symbol": "SOL",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 62.21,
+            "volume_24h_base": 28839598.33358303,
+            "volume_24h_quote": 1794111412.3322,
+            "open_interest": 51648294.03886298,
+            "index_price": 62.20255878,
+            "index_basis": 0.00051105472702,
+            "funding_rate": -2.6e-05,
+            "last_updated": "2026-12-07T10:51:16.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 62.17076987,
+            "volume_24h": 1792980031.2333505,
+            "open_interest": 51648294.03886298,
+            "last_updated": "2026-12-07T10:51:16.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 1641323,
+        "market_pair_symbol": "SOL/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 33206,
+          "exchange_name": "CrypFine",
+          "exchange_slug": "crypfine"
+        },
+        "market_pair_base": {
+          "crypto_id": 5426,
+          "symbol": "SOL",
+          "exchange_symbol": "SOL",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 62.138,
+            "volume_24h_base": 27136378.72,
+            "volume_24h_quote": 1686200300.90336,
+            "open_interest": 4396018.0,
+            "index_price": 62.10062014,
+            "index_basis": 2.603164055e-05,
+            "funding_rate": -2.8e-05,
+            "last_updated": "2026-12-07T10:48:15.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 62.09900356,
+            "volume_24h": 1685142078.621733,
+            "open_interest": 4396018.0,
+            "last_updated": "2026-12-07T10:48:15.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 810457,
+        "market_pair_symbol": "SOL/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 407,
+          "exchange_name": "DigiFinex",
+          "exchange_slug": "digifinex"
+        },
+        "market_pair_base": {
+          "crypto_id": 5426,
+          "symbol": "SOL",
+          "exchange_symbol": "SOL",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 62.23,
+            "volume_24h_base": 26224107.0,
+            "volume_24h_quote": 1631926178.61,
+            "open_interest": 457812228.86,
+            "index_price": 62.21255277,
+            "index_basis": 0.00039712268634,
+            "funding_rate": 0,
+            "last_updated": "2026-12-07T10:51:16.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 62.18784675,
+            "volume_24h": 1630820747.24018,
+            "open_interest": 457812228.86,
+            "last_updated": "2026-12-07T10:51:16.000Z"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "request": {
+    "path": "/v5/cryptocurrency/derivatives/market-pairs/list/latest",
+    "params": {
+      "crypto_symbol": "HYPE",
+      "category": "perpetual",
+      "convert": "USD",
+      "limit": 500
+    }
+  },
+  "status": {
+    "timestamp": "2026-12-07T10:54:21.730Z",
+    "error_code": "0",
+    "error_message": "",
+    "elapsed": 34,
+    "credit_count": 1
+  },
+  "data_sample": {
+    "crypto_id": 32196,
+    "crypto_name": "Hyperliquid",
+    "symbol": "HYPE",
+    "num_market_pairs": 113,
+    "market_pairs": [
+      {
+        "market_id": 1420710,
+        "market_pair_symbol": "HYPE/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [
+          "price",
+          "volume"
+        ],
+        "exchange": {
+          "exchange_id": 1247,
+          "exchange_name": "FameEX",
+          "exchange_slug": "fameex"
+        },
+        "market_pair_base": {
+          "crypto_id": 32196,
+          "symbol": "HYPE",
+          "exchange_symbol": "HYPE",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 61.256,
+            "volume_24h_base": 13099910.1,
+            "volume_24h_quote": 802448093.0856,
+            "open_interest": 291394.8961352,
+            "index_price": 61.2747839,
+            "index_basis": 0.00085811169078,
+            "funding_rate": -8.58e-06,
+            "last_updated": "2026-12-07T10:48:23.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 61.22220329,
+            "volume_24h": 802005359.2173879,
+            "open_interest": 291394.8961352,
+            "last_updated": "2026-12-07T10:48:23.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 1422536,
+        "market_pair_symbol": "HYPE/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 270,
+          "exchange_name": "Binance",
+          "exchange_slug": "binance"
+        },
+        "market_pair_base": {
+          "crypto_id": 32196,
+          "symbol": "HYPE",
+          "exchange_symbol": "HYPE",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 61.278,
+            "volume_24h_base": 9668150.58599759,
+            "volume_24h_quote": 592444931.60876,
+            "open_interest": 318689593.31454,
+            "index_price": 61.24113748,
+            "index_basis": 7.586198631e-05,
+            "funding_rate": -3.268e-05,
+            "last_updated": "2026-12-07T10:51:17.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 61.23649161,
+            "volume_24h": 592031602.9880162,
+            "open_interest": 318689593.31454,
+            "last_updated": "2026-12-07T10:51:17.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 1671828,
+        "market_pair_symbol": "HYPE/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 33206,
+          "exchange_name": "CrypFine",
+          "exchange_slug": "crypfine"
+        },
+        "market_pair_base": {
+          "crypto_id": 32196,
+          "symbol": "HYPE",
+          "exchange_symbol": "HYPE",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 61.265,
+            "volume_24h_base": 9233699.2,
+            "volume_24h_quote": 565702581.488,
+            "open_interest": 4556902.0,
+            "index_price": 61.2981032,
+            "index_basis": 0.00116727535715,
+            "funding_rate": 7.5e-05,
+            "last_updated": "2026-12-07T10:48:15.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 61.22655143,
+            "volume_24h": 565347558.9701036,
+            "open_interest": 4556902.0,
+            "last_updated": "2026-12-07T10:48:15.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 1665974,
+        "market_pair_symbol": "HYPE/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 1645,
+          "exchange_name": "Tapbit",
+          "exchange_slug": "tapbit"
+        },
+        "market_pair_base": {
+          "crypto_id": 32196,
+          "symbol": "HYPE",
+          "exchange_symbol": "HYPE",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 61.28,
+            "volume_24h_base": 7596905.12,
+            "volume_24h_quote": 465538345.7536,
+            "open_interest": 55729374.14743859,
+            "index_price": 61.24313628,
+            "index_basis": 7.586190864e-05,
+            "funding_rate": -3.3e-05,
+            "last_updated": "2026-12-07T10:51:15.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 61.23849026,
+            "volume_24h": 465223000.18344164,
+            "open_interest": 55729374.14743859,
+            "last_updated": "2026-12-07T10:51:15.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 1381035,
+        "market_pair_symbol": "HYPE/USDC",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 8112,
+          "exchange_name": "Hyperliquid",
+          "exchange_slug": "hyperliquid"
+        },
+        "market_pair_base": {
+          "crypto_id": 32196,
+          "symbol": "HYPE",
+          "exchange_symbol": "HYPE",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 3408,
+          "symbol": "USDC",
+          "exchange_symbol": "USDC",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 61.246,
+            "volume_24h_base": 6220938.8632856,
+            "volume_24h_quote": 381007621.62079006,
+            "open_interest": 575514291.6840242,
+            "index_price": 61.28553527,
+            "index_basis": 0.00076303772296,
+            "funding_rate": -4.19846e-05,
+            "last_updated": "2026-12-07T10:51:27.229Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 61.23877209,
+            "volume_24h": 380962657.2609485,
+            "open_interest": 575514291.6840242,
+            "last_updated": "2026-12-07T10:51:27.229Z"
+          }
+        ]
+      }
+    ]
+  }
+}

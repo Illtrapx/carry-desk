@@ -4,7 +4,7 @@ import json
 import math
 import sys
 
-from . import engine, sample
+from . import calibrate, engine, sample
 from .cmc import CMC
 
 
@@ -26,7 +26,15 @@ def load(args):
     for e in ex["exchanges"]:
         d = cmc.get("/v5/exchange/derivatives/market-pairs/list/latest",
                     exchange_id=e["exchange_id"], category="perpetual", limit=args.pairs)
-        perps += engine.parse_market_pairs(d)
+        native_intervals = {}
+        venue = d.get("exchange_slug")
+        if venue in calibrate.NATIVE_FEEDS:
+            try:
+                rates = calibrate.NATIVE_FEEDS[venue]()
+                native_intervals = {coin: hours for coin, (_, hours, _) in rates.items()}
+            except (OSError, KeyError, ValueError) as exc:
+                print(f"{venue}: interval uncertain ({exc})", file=sys.stderr)
+        perps += engine.parse_market_pairs(d, native_intervals)
     print(f"# {len(perps)} perps from {len(ex['exchanges'])} exchanges, {cmc.credits} credits used",
           file=sys.stderr)
     return perps, fees
@@ -35,9 +43,12 @@ def load(args):
 def run(args, farm):
     perps, fees = load(args)
     intervals = json.load(open(args.intervals)) if args.intervals else None
+    uncertain = sum(p.interval_uncertain for p in perps)
+    if uncertain and not args.include_uncertain:
+        print(f"# {uncertain} markets excluded (interval uncertain)", file=sys.stderr)
     opps = engine.rank(perps, fees, hold_hours=args.hold, top=args.top, intervals=intervals,
                        min_oi=args.min_oi, min_vol=args.min_vol, min_capacity=args.min_capacity,
-                       maker=args.maker)
+                       maker=args.maker, include_uncertain=args.include_uncertain)
     if args.json:
         rows = [{k: (None if isinstance(v, float) and math.isinf(v) else v) for k, v in o.__dict__.items()}
                 for o in opps]
@@ -57,6 +68,9 @@ def run(args, farm):
                       f"{o.net_over_hold:.3%}",
                       "inf" if math.isinf(o.breakeven_h) else f"{o.breakeven_h:.1f}",
                       f"{o.capacity_usd:,.0f}"] for o in opps]))
+    for o in opps:
+        if o.interval_uncertain:
+            print(f"{o.coin} ({o.long_ex}/{o.short_ex}): interval uncertain")
     if any(o.fee_assumed for o in opps):
         print("\n* fee not reported by CMC for a venue; 5 bps taker assumed")
 
@@ -91,6 +105,7 @@ def probe(args):
 def main():
     p = argparse.ArgumentParser(prog="carrydesk", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("calibrate", help="compare CMC and native funding periods")
     pr = sub.add_parser("probe", help="inspect live raw values (needs CMC_PRO_API_KEY)")
     pr.add_argument("--coin", default="BTC")
     for name, hold in (("scan", 72.0), ("farm", 4.0)):
@@ -103,8 +118,14 @@ def main():
         s.add_argument("--min-oi", type=float, default=2e6)
         s.add_argument("--min-vol", type=float, default=5e6)
         s.add_argument("--min-capacity", type=float, default=0.0, help="min USD size per leg (1%% of min OI)")
+        s.add_argument("--include-uncertain", action="store_true", help="include unknown or non-default funding periods")
         s.add_argument("--maker", action="store_true", help="use maker instead of taker fees")
         s.add_argument("--intervals", help='JSON file {"exchange_slug": funding_interval_hours}')
         s.add_argument("--json", help="also write results to this JSON file")
     args = p.parse_args()
-    probe(args) if args.cmd == "probe" else run(args, farm=args.cmd == "farm")
+    if args.cmd == "calibrate":
+        calibrate.run()
+    elif args.cmd == "probe":
+        probe(args)
+    else:
+        run(args, farm=args.cmd == "farm")

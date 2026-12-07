@@ -55,15 +55,19 @@ key is never written). `evidence/calls.log` is the call history.
 
 ## Live data verification
 
-- **Funding period is unverified.** The [live BTC probe](PROBE_OUTPUT.txt) returned
-  `-0.00011564` for Binance BTC/USDT and `-0.0000009947` for Hyperliquid BTC/USDC.
-  Each rate has a quote update timestamp. The API does not identify the funding settlement
-  or the period represented by the rate. Hyperliquid pays hourly using one eighth of its
-  eight-hour calculation. We need CMC's definition of `funding_rate` across venues or
-  matching exchange-native rates and settlement times for the same contracts to establish
-  the conversion. The existing 8h default and 1h Hyperliquid override are provisional.
-  To supply verified periods, pass `--intervals file.json` with a mapping of venue slugs
-  to hours. [Hyperliquid funding documentation](https://hyperliquid.gitbook.io/hyperliquid-docs/trading/funding)
+- **Funding rates use the native contract period on the three sampled venues.**
+  Run `python3 -m carrydesk calibrate` with the CMC key set. It samples public venue data
+  for three minutes, then requests BTC, ETH, SOL, XRP, DOGE and HYPE perpetuals from CMC.
+  All 18 signed ratios fit 1 within 20% with timestamps at most 20 seconds apart. Binance
+  HYPE/USDT matched its four-hour rate exactly. Hyperliquid's hourly ratios ranged from
+  0.887 to 1.0035. [Timestamped calibration](docs/FUNDING_CALIBRATION.md)
+- Live scans check native periods for matching contracts on Binance, Bybit and Hyperliquid.
+  Rankings divide the CMC rate by that period. Contracts with a missing interval or a
+  period outside the venue default (1h on Hyperliquid, 8h on Binance and Bybit) are marked
+  **interval uncertain** and excluded by default. This includes venues without a native
+  interval feed. `--include-uncertain` shows estimates using the observed interval when
+  available and the venue default otherwise. `--intervals` supplies an explicit venue-level
+  calculation override. [Binance funding adjustments](https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/Get-Funding-Rate-Info) · [Bybit tickers](https://bybit-exchange.github.io/docs/v5/market/tickers) · [Hyperliquid funding](https://hyperliquid.gitbook.io/hyperliquid-docs/trading/funding)
 - **Fees use percentage points.** CMC returned `0.02` maker and `0.05` taker for OKX,
   matching OKX's published 0.02% and 0.05%. The parser divides the fields by 100 before
   calculating the round-trip cost. [OKX trading fee rules](https://www.okx.com/help/trading-fee-rules-faq)

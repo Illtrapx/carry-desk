@@ -1,0 +1,273 @@
+{
+  "request": {
+    "path": "/v5/cryptocurrency/derivatives/market-pairs/list/latest",
+    "params": {
+      "crypto_symbol": "XRP",
+      "category": "perpetual",
+      "convert": "USD",
+      "limit": 500
+    }
+  },
+  "status": {
+    "timestamp": "2026-12-07T10:54:20.541Z",
+    "error_code": "0",
+    "error_message": "",
+    "elapsed": 35,
+    "credit_count": 1
+  },
+  "data_sample": {
+    "crypto_id": 52,
+    "crypto_name": "XRP",
+    "symbol": "XRP",
+    "num_market_pairs": 153,
+    "market_pairs": [
+      {
+        "market_id": 1414980,
+        "market_pair_symbol": "XRP/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 12099,
+          "exchange_name": "AstralX",
+          "exchange_slug": "astralx"
+        },
+        "market_pair_base": {
+          "crypto_id": 52,
+          "symbol": "XRP",
+          "exchange_symbol": "XRP",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 0.806,
+            "volume_24h_base": 2732829422.167494,
+            "volume_24h_quote": 2202660514.267,
+            "open_interest": 1101330257.1335,
+            "index_price": 0.80531526,
+            "index_basis": -0.00017231593486,
+            "funding_rate": -0.0001226231147999,
+            "last_updated": "2026-12-07T10:51:15.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 0.80545403,
+            "volume_24h": 2201168479.8469086,
+            "open_interest": 1101330257.1335,
+            "last_updated": "2026-12-07T10:51:15.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 975949,
+        "market_pair_symbol": "XRP/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [
+          "price"
+        ],
+        "exchange": {
+          "exchange_id": 1645,
+          "exchange_name": "Tapbit",
+          "exchange_slug": "tapbit"
+        },
+        "market_pair_base": {
+          "crypto_id": 52,
+          "symbol": "XRP",
+          "exchange_symbol": "XRP",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 0.8064,
+            "volume_24h_base": 1013178239.9999999,
+            "volume_24h_quote": 817026932.736,
+            "open_interest": 13486090.89707169,
+            "index_price": 0.80611478,
+            "index_basis": 0.00032380016437,
+            "funding_rate": -7.1e-05,
+            "last_updated": "2026-12-07T10:51:15.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 0.80585376,
+            "volume_24h": 816473496.4266422,
+            "open_interest": 13486090.89707169,
+            "last_updated": "2026-12-07T10:51:15.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 1641280,
+        "market_pair_symbol": "XRP/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 33206,
+          "exchange_name": "CrypFine",
+          "exchange_slug": "crypfine"
+        },
+        "market_pair_base": {
+          "crypto_id": 52,
+          "symbol": "XRP",
+          "exchange_symbol": "XRP",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 0.8048,
+            "volume_24h_base": 957322384.0000001,
+            "volume_24h_quote": 770453054.6432,
+            "open_interest": 5211862.0,
+            "index_price": 0.8044158,
+            "index_basis": 0.00015026153547,
+            "funding_rate": -6.9e-05,
+            "last_updated": "2026-12-07T10:48:15.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 0.80429493,
+            "volume_24h": 769969535.2244606,
+            "open_interest": 5211862.0,
+            "last_updated": "2026-12-07T10:48:15.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 47207,
+        "market_pair_symbol": "XRP/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 270,
+          "exchange_name": "Binance",
+          "exchange_slug": "binance"
+        },
+        "market_pair_base": {
+          "crypto_id": 52,
+          "symbol": "XRP",
+          "exchange_symbol": "XRP",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 0.8059,
+            "volume_24h_base": 940566872.1701205,
+            "volume_24h_quote": 758002842.2819,
+            "open_interest": 202750163.32032,
+            "index_price": 0.8055326,
+            "index_basis": 0.00022159317461,
+            "funding_rate": -7.237e-05,
+            "last_updated": "2026-12-07T10:51:17.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 0.8053541,
+            "volume_24h": 757485689.0502068,
+            "open_interest": 202750163.32032,
+            "last_updated": "2026-12-07T10:51:17.000Z"
+          }
+        ]
+      },
+      {
+        "market_id": 1267410,
+        "market_pair_symbol": "XRP/USDT",
+        "category": "perpetual",
+        "fee_type": "percentage",
+        "outlier_detected": false,
+        "exclusions": [],
+        "exchange": {
+          "exchange_id": 8125,
+          "exchange_name": "OrangeX",
+          "exchange_slug": "orangex"
+        },
+        "market_pair_base": {
+          "crypto_id": 52,
+          "symbol": "XRP",
+          "exchange_symbol": "XRP",
+          "currency_type": "cryptocurrency"
+        },
+        "market_pair_quote": {
+          "crypto_id": 825,
+          "symbol": "USDT",
+          "exchange_symbol": "USDT",
+          "currency_type": "cryptocurrency"
+        },
+        "exchange_reported_quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 0.8062,
+            "volume_24h_base": 692143657.2799553,
+            "volume_24h_quote": 558006216.4991,
+            "open_interest": 202877124.0457699,
+            "index_price": 0.80661448,
+            "index_basis": 0.00117490987529,
+            "funding_rate": -2e-05,
+            "last_updated": "2026-12-07T10:45:15.000Z"
+          }
+        ],
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "price": 0.80566678,
+            "volume_24h": 557637153.5453478,
+            "open_interest": 202877124.0457699,
+            "last_updated": "2026-12-07T10:45:15.000Z"
+          }
+        ]
+      }
+    ]
+  }
+}
