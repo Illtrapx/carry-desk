@@ -12,10 +12,10 @@ Carry Desk checks settlement periods against exchange feeds and saves observatio
 
 ## Live observations
 
-- **Latest live CLI scan on 08 Dec 2026 at 01:55:40 IST.** 0 of 0 pairs had positive net carry.
-- **Latest dashboard poll on 08 Dec 2026 at 01:55:51 IST.** 9 of 45 pairs had positive net carry. ALGO ranked first, long binance and short bybit, with an estimated 0.3390% net return over the hold and $61,887.54 capacity per leg.
+- **08 Dec 2026 at 02:24:15 IST.** The CLI ranked 45 pairs. 8 had a positive estimated return after fees.
+- **08 Dec 2026 at 02:24:15 IST.** ALGO ranked first, long binance and short bybit, with an estimated 0.2775% return after fees and $61,334.64 capacity per leg.
 
-The [saved SQLite extract](../evidence/submission-scan.json) contains the underlying observations for both comparisons. The CLI applies liquidity floors. The dashboard also displays thin markets. These are snapshot estimates using the observed funding spread and base fees.
+The [saved SQLite extract](../evidence/submission-scan.json) contains the ranked rows, the exact scan command and the matching CoinMarketCap response filenames. The estimates use the observed funding spread and base fees.
 
 ## API use and evidence
 

@@ -58,3 +58,15 @@
 20261207T192130650073Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "hyperliquid", "category": "perpetual", "limit": 500} -> 200 credits=2
 20261207T192131996015Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "binance", "category": "perpetual", "limit": 500} -> 200 credits=2
 20261207T192133459795Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "bybit", "category": "perpetual", "limit": 500} -> 200 credits=2
+20261207T204504640836Z GET /v5/exchange/derivatives/list {"limit": 100, "sort": "volume_24h"} -> 200 credits=1
+20261207T204505505164Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "hyperliquid", "category": "perpetual", "limit": 500} -> 200 credits=2
+20261207T204507833448Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "binance", "category": "perpetual", "limit": 500} -> 200 credits=2
+20261207T204511457456Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "bybit", "category": "perpetual", "limit": 500} -> 200 credits=2
+20261207T204615406863Z GET /v5/exchange/derivatives/list {"limit": 100, "sort": "volume_24h"} -> 200 credits=1
+20261207T204616395151Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "hyperliquid", "category": "perpetual", "limit": 500} -> 200 credits=2
+20261207T204618863031Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "binance", "category": "perpetual", "limit": 500} -> 200 credits=2
+20261207T204622195119Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "bybit", "category": "perpetual", "limit": 500} -> 200 credits=2
+20261207T205417277701Z GET /v5/exchange/derivatives/list {"limit": 100, "sort": "volume_24h"} -> 200 credits=1
+20261207T205418210786Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "hyperliquid", "category": "perpetual", "limit": 500} -> 200 credits=2
+20261207T205419833121Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "binance", "category": "perpetual", "limit": 500} -> 200 credits=2
+20261207T205423828188Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "bybit", "category": "perpetual", "limit": 500} -> 200 credits=2

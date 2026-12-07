@@ -1,0 +1,143 @@
+{
+  "request": {
+    "path": "/v5/exchange/derivatives/list",
+    "params": {
+      "limit": 100,
+      "sort": "volume_24h"
+    }
+  },
+  "status": {
+    "timestamp": "2026-12-07T20:54:16.740Z",
+    "error_code": "0",
+    "error_message": "",
+    "elapsed": 134,
+    "credit_count": 1
+  },
+  "data_sample": {
+    "exchanges": [
+      {
+        "fiats": [
+          "ARS",
+          "AUD",
+          "BRL",
+          "CHF",
+          "CZK"
+        ],
+        "rank": 1,
+        "exchange_id": 270,
+        "exchange_name": "Binance",
+        "exchange_slug": "binance",
+        "num_market_pairs": 852,
+        "traffic_score": 1000.0,
+        "exchange_score": 10.0,
+        "liquidity_score": 924.0,
+        "last_updated": "2026-12-07T20:49:20.000Z",
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "open_interest_usd": 23376013335.74431,
+            "derivative_volume_usd": 75983894932.69684,
+            "maker_fees": 0.02,
+            "taker_fees": 0.04,
+            "last_updated": "2026-12-07T20:49:20.000Z"
+          }
+        ]
+      },
+      {
+        "fiats": [],
+        "rank": 46,
+        "exchange_id": 33206,
+        "exchange_name": "CrypFine",
+        "exchange_slug": "crypfine",
+        "num_market_pairs": 60,
+        "exchange_score": 6.8397,
+        "liquidity_score": 692.0,
+        "last_updated": "2026-12-07T20:49:20.000Z",
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "open_interest_usd": 190505201.0,
+            "derivative_volume_usd": 47463713666.38068,
+            "maker_fees": 0.02,
+            "taker_fees": 0.06,
+            "last_updated": "2026-12-07T20:49:20.000Z"
+          }
+        ]
+      },
+      {
+        "fiats": [],
+        "rank": 20,
+        "exchange_id": 9449,
+        "exchange_name": "Echobit",
+        "exchange_slug": "echobit",
+        "num_market_pairs": 126,
+        "exchange_score": 7.8115,
+        "liquidity_score": 923.0,
+        "last_updated": "2026-12-07T20:49:18.000Z",
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "open_interest_usd": 4481353331.693986,
+            "derivative_volume_usd": 41733844746.505295,
+            "maker_fees": 0.02,
+            "taker_fees": 0.06,
+            "last_updated": "2026-12-07T20:49:18.000Z"
+          }
+        ]
+      },
+      {
+        "fiats": [],
+        "rank": 86,
+        "exchange_id": 33113,
+        "exchange_name": "KTX",
+        "exchange_slug": "ktx",
+        "num_market_pairs": 281,
+        "exchange_score": 1.4493,
+        "liquidity_score": 148.0,
+        "last_updated": "2026-12-07T20:49:20.000Z",
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "open_interest_usd": 395968.668936,
+            "derivative_volume_usd": 34489149904.93136,
+            "maker_fees": 0.0,
+            "taker_fees": 0.0,
+            "last_updated": "2026-12-07T20:49:20.000Z"
+          }
+        ]
+      },
+      {
+        "fiats": [
+          "INR",
+          "ILS",
+          "IDR",
+          "HRK",
+          "USD"
+        ],
+        "rank": 31,
+        "exchange_id": 1645,
+        "exchange_name": "Tapbit",
+        "exchange_slug": "tapbit",
+        "num_market_pairs": 183,
+        "exchange_score": 7.589,
+        "liquidity_score": 605.0,
+        "last_updated": "2026-12-07T20:49:19.000Z",
+        "quotes": [
+          {
+            "convert_id": 2781,
+            "convert_symbol": "USD",
+            "open_interest_usd": 2486477012.429531,
+            "derivative_volume_usd": 34325167557.14231,
+            "maker_fees": 0.02,
+            "taker_fees": 0.06,
+            "last_updated": "2026-12-07T20:49:19.000Z"
+          }
+        ]
+      }
+    ]
+  }
+}
