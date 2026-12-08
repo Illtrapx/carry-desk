@@ -1,6 +1,7 @@
 # Carry Desk
 
 Compare perpetual funding across Binance, Bybit and Hyperliquid. Carry Desk pairs a long position on one exchange with a short on another, estimates the return after opening and closing fees, and tracks how long the same pair has stayed positive.
+Carry Desk verifies all three venue feeds. Bybit funding and interval checks use `api.bytick.com`.
 
 ## Run it
 
