@@ -1,418 +1,418 @@
 {
   "source": "history.db",
-  "timestamp": 1796676855,
-  "command": "python3 -m carrydesk scan --top 200 --json snapshots/1796676855.json",
-  "cmc_responses": [
-    "20261207T205417277701Z_v5_exchange_derivatives_list.json",
-    "20261207T205418210786Z_v5_exchange_derivatives_market-pairs_list_latest.json",
-    "20261207T205419833121Z_v5_exchange_derivatives_market-pairs_list_latest.json",
-    "20261207T205423828188Z_v5_exchange_derivatives_market-pairs_list_latest.json"
+  "timestamp": 1796676951,
+  "command": "python3 -m carrydesk scan --top 200 --json snapshots/1796676951.json",
+  "cmc_call_times_utc": [
+    "20261207T205619080727Z",
+    "20261207T205624290417Z",
+    "20261207T205625630883Z",
+    "20261207T205628399820Z"
   ],
   "opportunities": [
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "ALGO",
       "long_ex": "binance",
       "short_ex": "bybit",
-      "spread_hr": 6.492875e-05,
-      "net_over_hold": 0.002774869999999999,
-      "capacity_usd": 61334.6404584618
+      "spread_hr": 6.413625e-05,
+      "net_over_hold": 0.0027178099999999998,
+      "capacity_usd": 61210.5964100134
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "SUI",
       "long_ex": "binance",
       "short_ex": "hyperliquid",
-      "spread_hr": 2.1451000000000002e-05,
-      "net_over_hold": 0.000744472,
-      "capacity_usd": 66979.7043835362
+      "spread_hr": 2.18649e-05,
+      "net_over_hold": 0.0007742728000000001,
+      "capacity_usd": 67073.2771073256
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "XRP",
       "long_ex": "hyperliquid",
       "short_ex": "binance",
-      "spread_hr": 1.695105e-05,
-      "net_over_hold": 0.0004204756000000001,
-      "capacity_usd": 269964.809391067
+      "spread_hr": 1.758475e-05,
+      "net_over_hold": 0.00046610200000000003,
+      "capacity_usd": 270077.8858113465
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "SOL",
       "long_ex": "binance",
       "short_ex": "hyperliquid",
-      "spread_hr": 1.653e-05,
-      "net_over_hold": 0.00039015999999999996,
-      "capacity_usd": 1267242.7696792225
+      "spread_hr": 1.62425e-05,
+      "net_over_hold": 0.00036945999999999995,
+      "capacity_usd": 1268173.1046377055
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "BTC",
       "long_ex": "binance",
       "short_ex": "hyperliquid",
-      "spread_hr": 1.53825e-05,
-      "net_over_hold": 0.0003075399999999999,
-      "capacity_usd": 11321320.217749558
+      "spread_hr": 1.517625e-05,
+      "net_over_hold": 0.00029269000000000007,
+      "capacity_usd": 11323388.664529784
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "ADA",
       "long_ex": "hyperliquid",
       "short_ex": "binance",
-      "spread_hr": 1.437325e-05,
-      "net_over_hold": 0.00023487400000000004,
-      "capacity_usd": 97784.38130302551
+      "spread_hr": 1.4707600000000001e-05,
+      "net_over_hold": 0.0002589472,
+      "capacity_usd": 97896.62045190581
     },
     {
-      "timestamp": 1796676855.0,
-      "coin": "UNI",
-      "long_ex": "binance",
-      "short_ex": "hyperliquid",
-      "spread_hr": 1.2215e-05,
-      "net_over_hold": 7.948000000000005e-05,
-      "capacity_usd": 61028.8740142926
-    },
-    {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "WLD",
       "long_ex": "binance",
       "short_ex": "hyperliquid",
-      "spread_hr": 1.1430799999999999e-05,
-      "net_over_hold": 2.301759999999984e-05,
-      "capacity_usd": 94471.6110932181
+      "spread_hr": 1.2721150000000003e-05,
+      "net_over_hold": 0.00011592280000000013,
+      "capacity_usd": 94610.7370538468
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
+      "coin": "UNI",
+      "long_ex": "binance",
+      "short_ex": "hyperliquid",
+      "spread_hr": 1.196e-05,
+      "net_over_hold": 6.112000000000001e-05,
+      "capacity_usd": 61147.2983584555
+    },
+    {
+      "timestamp": 1796676951.0,
       "coin": "ZEC",
       "long_ex": "binance",
       "short_ex": "hyperliquid",
-      "spread_hr": 1.00425e-05,
-      "net_over_hold": -7.693999999999995e-05,
-      "capacity_usd": 942790.110402798
+      "spread_hr": 9.93875e-06,
+      "net_over_hold": -8.441000000000004e-05,
+      "capacity_usd": 947350.1089522422
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "ETH",
       "long_ex": "binance",
       "short_ex": "hyperliquid",
-      "spread_hr": 9.581249999999999e-06,
-      "net_over_hold": -0.00011015000000000016,
-      "capacity_usd": 5469322.509582332
+      "spread_hr": 9.6178e-06,
+      "net_over_hold": -0.00010751840000000005,
+      "capacity_usd": 5466893.723556539
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "AAVE",
       "long_ex": "hyperliquid",
       "short_ex": "binance",
-      "spread_hr": 8.3587e-06,
-      "net_over_hold": -0.00019817360000000004,
-      "capacity_usd": 127677.452251847
+      "spread_hr": 7.9121e-06,
+      "net_over_hold": -0.00023032880000000008,
+      "capacity_usd": 127688.26271670542
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "NEAR",
       "long_ex": "binance",
       "short_ex": "hyperliquid",
-      "spread_hr": 8.301250000000001e-06,
-      "net_over_hold": -0.00020230999999999992,
-      "capacity_usd": 522317.8952863613
+      "spread_hr": 7.8725e-06,
+      "net_over_hold": -0.00023318000000000004,
+      "capacity_usd": 523199.79698789265
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "APT",
       "long_ex": "binance",
       "short_ex": "bybit",
-      "spread_hr": 2.093e-05,
-      "net_over_hold": -0.0003930400000000001,
-      "capacity_usd": 43443.8261420036
+      "spread_hr": 2.1224999999999998e-05,
+      "net_over_hold": -0.00037180000000000047,
+      "capacity_usd": 43472.2669753211
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "HYPE",
       "long_ex": "bybit",
       "short_ex": "hyperliquid",
-      "spread_hr": 8.9575e-06,
-      "net_over_hold": -0.0004550600000000001,
-      "capacity_usd": 899725.7672528704
+      "spread_hr": 8.6175e-06,
+      "net_over_hold": -0.0004795400000000001,
+      "capacity_usd": 902637.6560221483
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "TRX",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 1.991375e-05,
-      "net_over_hold": -0.0004662100000000003,
-      "capacity_usd": 255469.5511150849
+      "spread_hr": 1.968375e-05,
+      "net_over_hold": -0.0004827700000000002,
+      "capacity_usd": 255490.317071421
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "BNB",
       "long_ex": "hyperliquid",
       "short_ex": "binance",
-      "spread_hr": 3.7548e-06,
-      "net_over_hold": -0.0005296544,
-      "capacity_usd": 91672.2879697115
+      "spread_hr": 3.4438e-06,
+      "net_over_hold": -0.0005520464,
+      "capacity_usd": 91707.06326067651
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "DOGE",
       "long_ex": "binance",
       "short_ex": "hyperliquid",
-      "spread_hr": 2.2785000000000003e-06,
-      "net_over_hold": -0.000635948,
-      "capacity_usd": 96043.1640303905
+      "spread_hr": 2.1923999999999995e-06,
+      "net_over_hold": -0.0006421472000000001,
+      "capacity_usd": 96135.49084222021
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "KORU",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 1.713875e-05,
-      "net_over_hold": -0.0006660100000000003,
-      "capacity_usd": 32150.3250758124
+      "spread_hr": 1.74175e-05,
+      "net_over_hold": -0.0006459400000000002,
+      "capacity_usd": 32153.9393749246
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "XMR",
       "long_ex": "hyperliquid",
       "short_ex": "binance",
       "spread_hr": 0.0,
       "net_over_hold": -0.0008,
-      "capacity_usd": 177432.9156634291
+      "capacity_usd": 176139.6029919282
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "LTC",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 1.352375e-05,
-      "net_over_hold": -0.0009262900000000002,
-      "capacity_usd": 174580.9998610747
+      "spread_hr": 1.362625e-05,
+      "net_over_hold": -0.0009189100000000002,
+      "capacity_usd": 174750.6050512616
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "CRCL",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 1.208875e-05,
-      "net_over_hold": -0.0010296100000000002,
-      "capacity_usd": 43899.3485733338
+      "spread_hr": 1.275375e-05,
+      "net_over_hold": -0.00098173,
+      "capacity_usd": 43850.1145766408
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "GOOGL",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 1.19675e-05,
-      "net_over_hold": -0.0010383400000000002,
-      "capacity_usd": 122534.87507982319
+      "spread_hr": 1.206375e-05,
+      "net_over_hold": -0.0010314100000000004,
+      "capacity_usd": 122265.2178199107
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "XLM",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 1.11225e-05,
-      "net_over_hold": -0.0010991800000000002,
-      "capacity_usd": 101534.00570130629
+      "spread_hr": 1.1457499999999997e-05,
+      "net_over_hold": -0.0010750600000000005,
+      "capacity_usd": 101685.5833895169
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "NVDA",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 1.0781250000000001e-05,
-      "net_over_hold": -0.0011237500000000002,
-      "capacity_usd": 310304.6426242207
+      "spread_hr": 1.101125e-05,
+      "net_over_hold": -0.00110719,
+      "capacity_usd": 311261.9636454101
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "BCH",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 1.039125e-05,
-      "net_over_hold": -0.0011518300000000002,
-      "capacity_usd": 109663.7976889885
+      "spread_hr": 1.024375e-05,
+      "net_over_hold": -0.0011624500000000002,
+      "capacity_usd": 109699.4638044385
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "META",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 9.80625e-06,
-      "net_over_hold": -0.0011939500000000003,
-      "capacity_usd": 25246.329926003
+      "spread_hr": 1.019125e-05,
+      "net_over_hold": -0.0011662300000000003,
+      "capacity_usd": 25798.6580431464
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "CRV",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 9.411249999999999e-06,
-      "net_over_hold": -0.0012223900000000003,
-      "capacity_usd": 28656.9929749034
+      "spread_hr": 9.46125e-06,
+      "net_over_hold": -0.0012187900000000002,
+      "capacity_usd": 28635.704426466
     },
     {
-      "timestamp": 1796676855.0,
-      "coin": "NBIS",
-      "long_ex": "bybit",
-      "short_ex": "binance",
-      "spread_hr": 7.1275e-06,
-      "net_over_hold": -0.0013868200000000002,
-      "capacity_usd": 69556.9566971033
-    },
-    {
-      "timestamp": 1796676855.0,
-      "coin": "HBAR",
-      "long_ex": "bybit",
-      "short_ex": "binance",
-      "spread_hr": 6.806249999999999e-06,
-      "net_over_hold": -0.0014099500000000003,
-      "capacity_usd": 89179.94357338849
-    },
-    {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "SOXL",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 6.775e-06,
-      "net_over_hold": -0.0014122000000000002,
-      "capacity_usd": 245682.09699486563
+      "spread_hr": 7.16625e-06,
+      "net_over_hold": -0.00138403,
+      "capacity_usd": 248230.90420215082
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
+      "coin": "NBIS",
+      "long_ex": "bybit",
+      "short_ex": "binance",
+      "spread_hr": 7.15375e-06,
+      "net_over_hold": -0.0013849300000000004,
+      "capacity_usd": 69158.7915577752
+    },
+    {
+      "timestamp": 1796676951.0,
+      "coin": "HBAR",
+      "long_ex": "bybit",
+      "short_ex": "binance",
+      "spread_hr": 6.7925e-06,
+      "net_over_hold": -0.0014109400000000003,
+      "capacity_usd": 89257.1074131145
+    },
+    {
+      "timestamp": 1796676951.0,
       "coin": "LINK",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 5.1025e-06,
-      "net_over_hold": -0.0015326200000000002,
-      "capacity_usd": 152370.3151866216
+      "spread_hr": 5.410000000000001e-06,
+      "net_over_hold": -0.0015104800000000002,
+      "capacity_usd": 152293.61192693352
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "AVAX",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 4.3325000000000004e-06,
-      "net_over_hold": -0.00158806,
-      "capacity_usd": 127445.7668719196
+      "spread_hr": 4.261249999999999e-06,
+      "net_over_hold": -0.0015931900000000004,
+      "capacity_usd": 127467.7505445762
     },
     {
-      "timestamp": 1796676855.0,
-      "coin": "MU",
-      "long_ex": "bybit",
-      "short_ex": "binance",
-      "spread_hr": 3.615e-06,
-      "net_over_hold": -0.0016397200000000003,
-      "capacity_usd": 87480.5745925643
-    },
-    {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "DOT",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 3.4275000000000006e-06,
-      "net_over_hold": -0.0016532200000000002,
-      "capacity_usd": 63841.2326124062
+      "spread_hr": 3.5887500000000052e-06,
+      "net_over_hold": -0.00164161,
+      "capacity_usd": 63938.47481714401
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
+      "coin": "MU",
+      "long_ex": "bybit",
+      "short_ex": "binance",
+      "spread_hr": 3.55e-06,
+      "net_over_hold": -0.0016444000000000003,
+      "capacity_usd": 87866.5538796028
+    },
+    {
+      "timestamp": 1796676951.0,
       "coin": "INJ",
       "long_ex": "bybit",
       "short_ex": "binance",
-      "spread_hr": 3.25625e-06,
-      "net_over_hold": -0.0016655500000000002,
-      "capacity_usd": 43446.0224434724
+      "spread_hr": 3.1312500000000003e-06,
+      "net_over_hold": -0.0016745500000000001,
+      "capacity_usd": 43427.8622947857
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "QNT",
       "long_ex": "binance",
       "short_ex": "bybit",
-      "spread_hr": 1.26375e-06,
-      "net_over_hold": -0.0018090100000000002,
-      "capacity_usd": 28234.267130328502
+      "spread_hr": 1.1087500000000002e-06,
+      "net_over_hold": -0.0018201700000000003,
+      "capacity_usd": 28219.5295418983
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "AAPL",
       "long_ex": "binance",
       "short_ex": "bybit",
       "spread_hr": 0.0,
       "net_over_hold": -0.0019000000000000002,
-      "capacity_usd": 77776.9138060817
+      "capacity_usd": 78148.82244811421
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "DRAM",
       "long_ex": "binance",
       "short_ex": "bybit",
       "spread_hr": 0.0,
       "net_over_hold": -0.0019000000000000002,
-      "capacity_usd": 26181.1067749417
+      "capacity_usd": 26198.1350423807
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "INTC",
       "long_ex": "binance",
       "short_ex": "bybit",
       "spread_hr": 0.0,
       "net_over_hold": -0.0019000000000000002,
-      "capacity_usd": 91706.9142312377
+      "capacity_usd": 92109.29261150242
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "MSTR",
       "long_ex": "binance",
       "short_ex": "bybit",
       "spread_hr": 0.0,
       "net_over_hold": -0.0019000000000000002,
-      "capacity_usd": 71397.5871164524
+      "capacity_usd": 70832.6412164364
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "QQQ",
       "long_ex": "binance",
       "short_ex": "bybit",
       "spread_hr": 0.0,
       "net_over_hold": -0.0019000000000000002,
-      "capacity_usd": 154117.7429633552
+      "capacity_usd": 155184.3777881217
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "SKHY",
       "long_ex": "binance",
       "short_ex": "bybit",
       "spread_hr": 0.0,
       "net_over_hold": -0.0019000000000000002,
-      "capacity_usd": 42998.443831957906
+      "capacity_usd": 42945.7483102163
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "SNDK",
       "long_ex": "binance",
       "short_ex": "bybit",
       "spread_hr": 0.0,
       "net_over_hold": -0.0019000000000000002,
-      "capacity_usd": 102798.7359418032
+      "capacity_usd": 102563.52624884491
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "SOXS",
       "long_ex": "binance",
       "short_ex": "bybit",
       "spread_hr": 0.0,
       "net_over_hold": -0.0019000000000000002,
-      "capacity_usd": 48171.4991689515
+      "capacity_usd": 48058.1844973862
     },
     {
-      "timestamp": 1796676855.0,
+      "timestamp": 1796676951.0,
       "coin": "TSLA",
       "long_ex": "binance",
       "short_ex": "bybit",
       "spread_hr": 0.0,
       "net_over_hold": -0.0019000000000000002,
-      "capacity_usd": 65551.0135994
+      "capacity_usd": 64853.1438765427
     }
   ]
 }

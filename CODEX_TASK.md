@@ -22,7 +22,7 @@ TASKS, in order. Commit after each.
 
 RULES
 - Never write or commit the API key. Before the final commit, grep the repo and evidence/ for it.
-- Keep evidence/ committed as proof of real calls. Never fabricate API responses, except in the clearly labelled --demo fixture.
+- Keep evidence/calls.log and curated docs/evidence-samples/ committed as proof of real calls. Per-call JSON stays local. Never fabricate API responses, except in the clearly labelled --demo fixture.
 - Standard library only unless a dependency is clearly worth it; justify it in the README.
 - Every new module gets tests. `python3 -m unittest discover -s tests` must pass before each commit.
 - Keep the code simple and readable, since code quality is judged.

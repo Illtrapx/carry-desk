@@ -8,10 +8,10 @@
     }
   },
   "status": {
-    "timestamp": "2026-12-07T19:19:09.639Z",
+    "timestamp": "2026-12-07T20:56:23.730Z",
     "error_code": "0",
     "error_message": "",
-    "elapsed": 25,
+    "elapsed": 4343,
     "credit_count": 2
   },
   "data_sample": {
@@ -19,7 +19,7 @@
     "exchange_name": "Hyperliquid",
     "exchange_slug": "hyperliquid",
     "num_market_pairs": 363,
-    "volume_24h": 11436513908.534729,
+    "volume_24h": 11536714113.246206,
     "market_pairs": [
       {
         "market_id": 1351165,
@@ -44,25 +44,25 @@
           {
             "convert_id": 2781,
             "convert_symbol": "USD",
-            "price": 47565.0,
-            "volume_24h_base": 101348.71232932,
-            "volume_24h_quote": 4820651501.944317,
-            "open_interest": 1110119118.678091,
-            "index_price": 47662.73115757,
-            "index_basis": 0.00211031403062,
-            "funding_rate": 6.501e-07,
-            "last_updated": "2026-12-07T19:18:27.008Z",
-            "volume_percentage": 42.14887925168743
+            "price": 47546.0,
+            "volume_24h_base": 102077.06957175,
+            "volume_24h_quote": 4853356349.858545,
+            "open_interest": 1132338866.4529784,
+            "index_price": 47557.83818488,
+            "index_basis": 0.00032217640239,
+            "funding_rate": 1.25e-05,
+            "last_updated": "2026-12-07T20:54:26.318Z",
+            "volume_percentage": 42.06571024672659
           }
         ],
         "quotes": [
           {
             "convert_id": 2781,
             "convert_symbol": "USD",
-            "price": 47562.14782727,
-            "volume_24h": 4820362437.910742,
-            "open_interest": 1110119118.678091,
-            "last_updated": "2026-12-07T19:18:27.008Z"
+            "price": 47542.51617167,
+            "volume_24h": 4853000730.871362,
+            "open_interest": 1132338866.4529784,
+            "last_updated": "2026-12-07T20:54:26.318Z"
           }
         ]
       },
@@ -89,25 +89,25 @@
           {
             "convert_id": 2781,
             "convert_symbol": "USD",
-            "price": 1457.3,
-            "volume_24h_base": 921089.79530493,
-            "volume_24h_quote": 1342304158.6978703,
-            "open_interest": 545505017.3029624,
-            "index_price": 1458.13355359,
-            "index_basis": 0.00063158732738,
-            "funding_rate": -3.2234e-06,
-            "last_updated": "2026-12-07T19:18:27.008Z",
-            "volume_percentage": 11.7363007637402
+            "price": 1454.5,
+            "volume_24h_base": 912714.9504104,
+            "volume_24h_quote": 1327543895.3719203,
+            "open_interest": 546689372.3556539,
+            "index_price": 1453.94219256,
+            "index_basis": -0.00031035082708,
+            "funding_rate": 5.6453e-06,
+            "last_updated": "2026-12-07T20:54:26.318Z",
+            "volume_percentage": 11.506279946691645
           }
         ],
         "quotes": [
           {
             "convert_id": 2781,
             "convert_symbol": "USD",
-            "price": 1457.21261492,
-            "volume_24h": 1342223669.1926155,
-            "open_interest": 545505017.3029624,
-            "last_updated": "2026-12-07T19:18:27.008Z"
+            "price": 1454.39342472,
+            "volume_24h": 1327446622.519593,
+            "open_interest": 546689372.3556539,
+            "last_updated": "2026-12-07T20:54:26.318Z"
           }
         ]
       },
@@ -134,25 +134,25 @@
           {
             "convert_id": 2781,
             "convert_symbol": "USD",
-            "price": 26425.0,
-            "volume_24h_base": 21573.11666495,
-            "volume_24h_quote": 570069607.8713,
-            "open_interest": 169323017.7384389,
-            "index_price": 26426.51428533,
-            "index_basis": 0.00011726199321,
+            "price": 26445.0,
+            "volume_24h_base": 21423.69723594,
+            "volume_24h_quote": 566549673.4044997,
+            "open_interest": 167365555.4042876,
+            "index_price": 26455.128623,
+            "index_basis": 0.00045610521305,
             "funding_rate": 6.25e-06,
-            "last_updated": "2026-12-07T19:18:27.008Z",
-            "volume_percentage": 4.984346007491535
+            "last_updated": "2026-12-07T20:54:26.318Z",
+            "volume_percentage": 4.910481053489072
           }
         ],
         "quotes": [
           {
             "convert_id": 2781,
             "convert_symbol": "USD",
-            "price": 26423.41545959,
-            "volume_24h": 570035424.3962649,
-            "open_interest": 169323017.7384389,
-            "last_updated": "2026-12-07T19:18:27.008Z"
+            "price": 26443.06230092,
+            "volume_24h": 566508160.7261547,
+            "open_interest": 167365555.4042876,
+            "last_updated": "2026-12-07T20:54:26.318Z"
           }
         ]
       },
@@ -179,25 +179,25 @@
           {
             "convert_id": 2781,
             "convert_symbol": "USD",
-            "price": 58.244,
-            "volume_24h_base": 9071259.16545567,
-            "volume_24h_quote": 528346418.83280003,
-            "open_interest": 545850887.7249635,
-            "index_price": 58.35094361,
-            "index_basis": 0.00189261944946,
+            "price": 57.339,
+            "volume_24h_base": 9543232.6135693,
+            "volume_24h_quote": 547199414.8294504,
+            "open_interest": 534402005.82766837,
+            "index_price": 57.50845817,
+            "index_basis": 0.00301972203199,
             "funding_rate": 1.25e-05,
-            "last_updated": "2026-12-07T19:18:27.008Z",
-            "volume_percentage": 4.619543520510311
+            "last_updated": "2026-12-07T20:54:26.318Z",
+            "volume_percentage": 4.742765701114217
           }
         ],
         "quotes": [
           {
             "convert_id": 2781,
             "convert_symbol": "USD",
-            "price": 58.24050748,
-            "volume_24h": 528314737.2339765,
-            "open_interest": 545850887.7249635,
-            "last_updated": "2026-12-07T19:18:27.008Z"
+            "price": 57.33479861,
+            "volume_24h": 547159319.9986442,
+            "open_interest": 534402005.82766837,
+            "last_updated": "2026-12-07T20:54:26.318Z"
           }
         ]
       },
@@ -224,25 +224,25 @@
           {
             "convert_id": 2781,
             "convert_symbol": "USD",
-            "price": 7215.3,
-            "volume_24h_base": 51554.87092628,
-            "volume_24h_quote": 371983860.19440013,
-            "open_interest": 242208363.4378839,
-            "index_price": 7215.81347869,
-            "index_basis": 0.00013111961277,
+            "price": 7217.1,
+            "volume_24h_base": 52319.66717482,
+            "volume_24h_quote": 377596269.96740043,
+            "open_interest": 240533364.23555082,
+            "index_price": 7217.51662784,
+            "index_basis": 0.00013099310723,
             "funding_rate": 6.25e-06,
-            "last_updated": "2026-12-07T19:18:27.008Z",
-            "volume_percentage": 3.252403290423846
+            "last_updated": "2026-12-07T20:54:26.318Z",
+            "volume_percentage": 3.2727568589016474
           }
         ],
         "quotes": [
           {
             "convert_id": 2781,
             "convert_symbol": "USD",
-            "price": 7214.86734402,
-            "volume_24h": 371961554.6709643,
-            "open_interest": 242208363.4378839,
-            "last_updated": "2026-12-07T19:18:27.008Z"
+            "price": 7216.57118291,
+            "volume_24h": 377568602.43313956,
+            "open_interest": 240533364.23555082,
+            "last_updated": "2026-12-07T20:54:26.318Z"
           }
         ]
       }

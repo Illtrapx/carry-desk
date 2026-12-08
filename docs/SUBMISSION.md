@@ -12,10 +12,11 @@ Carry Desk checks settlement periods against exchange feeds and saves observatio
 
 ## Live observations
 
-- **08 Dec 2026 at 02:24:15 IST.** The CLI ranked 45 pairs. 8 had a positive estimated return after fees.
-- **08 Dec 2026 at 02:24:15 IST.** ALGO ranked first, long binance and short bybit, with an estimated 0.2775% return after fees and $61,334.64 capacity per leg.
+- **08 Dec 2026 at 02:25:51 IST.** The CLI ranked 45 pairs. 8 had a positive estimated return after fees.
 
-The [saved SQLite extract](../evidence/submission-scan.json) contains the ranked rows, the exact scan command and the matching CoinMarketCap response filenames. The estimates use the observed funding spread and base fees.
+- **08 Dec 2026 at 02:25:51 IST.** ALGO ranked first, long binance and short bybit, with an estimated 0.2718% return after fees and $61,210.60 capacity per leg.
+
+The [SQLite extract](../evidence/submission-scan.json) contains the ranked rows, the scan command and the CoinMarketCap request timestamps. Match those timestamps to the [call log](../evidence/calls.log). The estimates use the observed funding spread and base fees.
 
 ## API use and evidence
 
@@ -25,7 +26,7 @@ The [saved SQLite extract](../evidence/submission-scan.json) contains the ranked
 | `/v5/exchange/derivatives/market-pairs/list/latest` | Compares funding, USD open interest and turnover across venues |
 | `/v5/cryptocurrency/derivatives/market-pairs/list/latest` | Checks matching contracts for an asset across exchanges |
 
-The shared derivatives schema lets the same ranking compare a decentralized venue with centralized exchanges. Fees and USD liquidity fields make it possible to show the cost and potential size of each pair. [Request evidence](../evidence/) includes trimmed responses. The [call log](../evidence/calls.log) records credit use.
+The shared derivatives schema lets the same ranking compare a decentralized venue with centralized exchanges. Fees and USD liquidity fields make it possible to show the cost and potential size of each pair. [Representative responses](evidence-samples/) include the original trimmed data. The [call log](../evidence/calls.log) records credit use.
 
 CMC supplied the funding rate without the settlement interval. [Calibration](FUNDING_CALIBRATION.md) matched quotes to exchange-native observations at nearby timestamps. The comparison supported using each contract’s own settlement period. Default rankings require a verified interval and exclude nonstandard periods. A funding-history endpoint would allow backtesting before a user starts collecting. Today `store.py` builds the history locally and breaks a streak after a long gap. Order-book depth would improve the capacity estimate.
 

@@ -11,7 +11,7 @@ def perp(ex, fr, coin="X", cid=1, oi=1e8, vol=1e9, hours=8):
 
 
 def evidence(filename):
-    directory = Path(__file__).resolve().parents[1] / "evidence"
+    directory = Path(__file__).resolve().parents[1] / "docs" / "evidence-samples"
     return json.loads((directory / filename).read_text())["data_sample"]
 
 
@@ -82,18 +82,18 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(E.dedupe(parsed)[0].oi_usd, 9e6)
 
     def test_parse_fees_percent_to_fraction(self):
-        data = evidence("20261207T101936180951Z_v5_exchange_derivatives_list.json")
+        data = evidence("fees.json")
         self.assertEqual(E.parse_fees(data)["binance"], (0.0002, 0.0004))
 
     def test_native_interval_applies_only_to_matching_contract(self):
-        data = evidence("20261207T101958174059Z_v5_exchange_derivatives_market-pairs_list_latest.json")
+        data = evidence("binance-usd-eur.json")
         perps = E.parse_market_pairs(data, {"BTC": 8})
         btc = {p.quote: p for p in perps if p.coin == "BTC"}
         self.assertEqual(btc["USDT"].native_interval_h, 8)
         self.assertTrue(btc["USDC"].interval_uncertain)
 
     def test_parse_uses_usd_quote_when_eur_is_first(self):
-        data = evidence("20261207T101958174059Z_v5_exchange_derivatives_market-pairs_list_latest.json")
+        data = evidence("binance-usd-eur.json")
         market = next(pair for pair in data["market_pairs"] if pair["market_pair_symbol"] == "BTC/USDT")
         usd, eur = market["quotes"]
         market["quotes"] = [eur, usd]

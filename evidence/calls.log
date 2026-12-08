@@ -70,3 +70,7 @@
 20261207T205418210786Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "hyperliquid", "category": "perpetual", "limit": 500} -> 200 credits=2
 20261207T205419833121Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "binance", "category": "perpetual", "limit": 500} -> 200 credits=2
 20261207T205423828188Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "bybit", "category": "perpetual", "limit": 500} -> 200 credits=2
+20261207T205619080727Z GET /v5/exchange/derivatives/list {"limit": 100, "sort": "volume_24h"} -> 200 credits=1
+20261207T205624290417Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "hyperliquid", "category": "perpetual", "limit": 500} -> 200 credits=2
+20261207T205625630883Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "binance", "category": "perpetual", "limit": 500} -> 200 credits=2
+20261207T205628399820Z GET /v5/exchange/derivatives/market-pairs/list/latest {"exchange_slug": "bybit", "category": "perpetual", "limit": 500} -> 200 credits=2

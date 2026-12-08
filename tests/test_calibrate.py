@@ -15,8 +15,8 @@ def observations(normalized=False):
 
 class CalibrationTests(unittest.TestCase):
     def test_match_live_contract_and_reject_duplicate(self):
-        name = "20261207T104914420221Z_v5_cryptocurrency_derivatives_market-pairs_list_latest.json"
-        data = json.loads((Path(__file__).resolve().parents[1] / "evidence" / name).read_text())["data_sample"]
+        name = "hype-calibration.json"
+        data = json.loads((Path(__file__).resolve().parents[1] / "docs" / "evidence-samples" / name).read_text())["data_sample"]
         rates = cmc_rates(data, "HYPE")
         self.assertEqual(set(rates), {"binance", "hyperliquid"})
         self.assertAlmostEqual(rates["binance"][0], -0.00003085)

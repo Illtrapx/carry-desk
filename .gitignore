@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 /history.db*
 /snapshots/
+/evidence/*.json
+!/evidence/submission-scan.json
