@@ -87,3 +87,14 @@ class HistoryTests(unittest.TestCase):
             history.record(1600.5, [row()])
         with History(self.db, read_only=True) as history:
             self.assertEqual(history.persistence(), {BTC: Persistence(3, 120.5 / 3600)})
+
+    def test_backfill_logs_and_skips_each_empty_snapshot_file(self):
+        self.write_snapshot(1000, [row()])
+        self.write_snapshot(2800, [])
+        self.write_snapshot(4600, [])
+        with self.assertLogs(level="WARNING") as captured:
+            with History(self.db, self.snapshots) as history:
+                self.assertEqual(history.persistence(), {BTC: Persistence(1, 0)})
+                self.assertEqual(history.db.execute("SELECT count(*) FROM snapshots").fetchone()[0], 1)
+        self.assertCountEqual(captured.output, ["WARNING:root:Skipping empty snapshot 2800.json",
+                                          "WARNING:root:Skipping empty snapshot 4600.json"])

@@ -84,6 +84,9 @@ class History:
                 continue
             try:
                 rows = json.loads(path.read_text(encoding="utf-8"))
+                if rows == []:
+                    logging.warning("Skipping empty snapshot %s", path.name)
+                    continue
                 if isinstance(rows, list) and any(isinstance(row, dict) and row.get("demo") for row in rows):
                     continue
                 self.record(timestamp, rows)
