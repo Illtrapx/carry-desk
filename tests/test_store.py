@@ -88,6 +88,16 @@ class HistoryTests(unittest.TestCase):
         with History(self.db, read_only=True) as history:
             self.assertEqual(history.persistence(), {BTC: Persistence(3, 120.5 / 3600)})
 
+    def test_history_defaults_follow_the_current_module_path(self):
+        from carrydesk import store
+
+        original = store.HISTORY_PATH
+        store.HISTORY_PATH = self.db
+        self.addCleanup(setattr, store, "HISTORY_PATH", original)
+        with store.History(snapshots=None) as history:
+            history.record(1000, [row()])
+        self.assertEqual(store.read_persistence()[BTC], Persistence(1, 0))
+
     def test_backfill_logs_and_skips_each_empty_snapshot_file(self):
         self.write_snapshot(1000, [row()])
         self.write_snapshot(2800, [])

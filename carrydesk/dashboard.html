@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Compare perpetual funding across exchanges after trading fees. Demo mode uses labelled synthetic data.">
 <title>Carry Desk</title>
 <style>
   :root {
@@ -10,7 +11,7 @@
     --page: #eef3f9;
     --surface: #fff;
     --text: #132640;
-    --muted: #4e6078;
+    --muted: #3d5168;
     --line: #d5dfea;
     --shade: #e9f0f8;
     --accent: #2251d1;
@@ -20,6 +21,7 @@
     --warning: #804a00;
     --warning-bg: #fff1d4;
     --note: #344e80;
+    --focus: #2251d1;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -28,7 +30,7 @@
       --page: #0b1422;
       --surface: #142135;
       --text: #edf4ff;
-      --muted: #a9b9d0;
+      --muted: #c3d0e2;
       --line: #30415a;
       --shade: #1a2a41;
       --accent: #9db8ff;
@@ -38,6 +40,7 @@
       --warning: #ffce87;
       --warning-bg: #38291e;
       --note: #b3c8f2;
+      --focus: #9db8ff;
     }
   }
 
@@ -46,7 +49,7 @@
     --page: #0b1422;
     --surface: #142135;
     --text: #edf4ff;
-    --muted: #a9b9d0;
+    --muted: #c3d0e2;
     --line: #30415a;
     --shade: #1a2a41;
     --accent: #9db8ff;
@@ -56,26 +59,61 @@
     --warning: #ffce87;
     --warning-bg: #38291e;
     --note: #b3c8f2;
+    --focus: #9db8ff;
   }
 
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
+  .skip {
+    position: absolute;
+    left: 12px;
+    top: -40px;
+    background: var(--accent);
+    color: var(--on-accent);
+    padding: 8px 12px;
+    border-radius: 6px;
+    z-index: 2;
+  }
+  .skip:focus { top: 12px; }
+  #results:focus { outline: none; }
   body {
     margin: 0;
     background: var(--page);
     color: var(--text);
-    font: 15px/1.5 ui-sans-serif, system-ui, sans-serif;
+    font: 16px/1.5 ui-sans-serif, system-ui, sans-serif;
   }
 
-  main { width: min(100% - 56px, 1440px); margin: 48px auto; }
-  h1, h2, p { margin: 0; }
-  h1 { font-size: clamp(34px, 5vw, 53px); line-height: 1.05; letter-spacing: -0.056em; }
+  main { width: min(100% - 56px, 1440px); margin: 32px auto 48px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.05; letter-spacing: -0.05em; }
   h2 { font-size: 22px; letter-spacing: -0.025em; }
+  h3 { font-size: 16px; }
   .muted { color: var(--muted); }
   .masthead { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
-  .masthead p { margin-top: 10px; }
+  .masthead p { margin-top: 10px; max-width: 46rem; }
+  .intro, .glossary {
+    margin-top: 18px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .intro p + p, .glossary p + p { margin-top: 8px; }
+  .glossary { margin-top: 12px; }
+  .glossary summary { cursor: pointer; font-weight: 650; }
+  .glossary dl { display: grid; grid-template-columns: 9.5rem 1fr; gap: 8px 16px; margin: 12px 0 0; }
+  .glossary dt { font-weight: 650; }
+  .glossary dd { margin: 0; color: var(--muted); }
+  .banner {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--warning-bg);
+    color: var(--warning);
+    font-weight: 650;
+  }
   .dashboard {
-    margin-top: 30px;
+    margin-top: 18px;
     border: 1px solid var(--line);
     border-top: 3px solid var(--accent);
     border-radius: 12px;
@@ -95,6 +133,7 @@
 
   fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
   legend, .control-label { display: block; font-size: 13px; font-weight: 650; margin-bottom: 5px; }
+  .hint { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); max-width: 16rem; }
   .segmented {
     display: inline-flex;
     padding: 3px;
@@ -104,15 +143,15 @@
   }
 
   .segmented label { position: relative; cursor: pointer; font-weight: 650; }
-  .segmented input { position: absolute; inset: 0; margin: 0; opacity: 0; pointer-events: none; }
-  .segmented span { display: block; min-width: 66px; padding: 5px 12px; text-align: center; border-radius: 5px; }
+  .segmented input { position: absolute; inset: 0; margin: 0; opacity: 0; }
+  .segmented span { display: block; min-width: 72px; min-height: 40px; padding: 8px 12px; text-align: center; border-radius: 5px; }
   .segmented input:checked + span { background: var(--accent); color: var(--on-accent); }
   .segmented input:focus-visible + span,
-  :is(input, select, .table-wrap):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  :is(input, select, button, .table-wrap, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
-  input[type="number"], select {
+  input[type="number"], select, button {
     display: block;
-    height: 40px;
+    min-height: 44px;
     border: 1px solid var(--line);
     border-radius: 8px;
     padding: 0 9px;
@@ -122,10 +161,11 @@
   }
 
   input[type="number"] { width: 94px; font-variant-numeric: tabular-nums; }
+  button { padding: 0 14px; cursor: pointer; font-weight: 650; }
   .snapshot-meta {
     margin-left: auto;
     text-align: right;
-    min-width: 170px;
+    min-width: 190px;
     align-self: center;
   }
 
@@ -136,6 +176,7 @@
   .section-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 12px; padding: 18px 22px 13px; }
   #count { font-size: 13px; color: var(--muted); }
   .notice { margin: 0 22px 14px; padding: 9px 12px; border-radius: 7px; background: var(--warning-bg); color: var(--warning); }
+  .notice-actions { margin: 0 22px 14px; }
   .table-wrap { overflow-x: auto; }
   table { min-width: 890px; width: 100%; border-collapse: collapse; white-space: nowrap; }
   th, td { padding: 10px 10px; text-align: left; border-block-start: 1px solid var(--line); }
@@ -144,7 +185,7 @@
   thead th { background: var(--shade); color: var(--muted); font-size: 12px; font-weight: 650; }
   tbody tr:hover { background: var(--shade); }
   tbody th { font-weight: 750; }
-  td { color: var(--muted); }
+  td { color: var(--text); }
   .numeric { text-align: right; font-variant-numeric: tabular-nums; }
   .result { color: var(--text); font-weight: 700; }
   .gain { color: var(--gain); }
@@ -162,28 +203,47 @@
 
   .badge.fee { background: var(--shade); color: var(--note); }
   .streak { color: var(--text); display: block; font-variant-numeric: tabular-nums; }
-  .detail { font-size: 12px; display: block; }
+  .detail { font-size: 12px; display: block; color: var(--muted); }
   .empty { text-align: center; padding: 28px 22px; }
   .legend { border-block-start: 1px solid var(--line); color: var(--muted); font-size: 13px; padding: 13px 22px; }
+  .cards { display: none; padding: 0 12px 12px; }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 10px;
+    background: var(--page);
+  }
+  .card header { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .card h3 { font-size: 18px; }
+  .card dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 10px 0 0; }
+  .card dt { font-size: 12px; color: var(--muted); }
+  .card dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .card .wide { grid-column: 1 / -1; }
 
-  @media (max-width: 620px) {
-    main { width: calc(100% - 28px); margin: 24px auto; }
-    .masthead { gap: 12px; }
-    .masthead p { font-size: 13px; }
-    .dashboard { margin-top: 18px; }
+  @media (max-width: 720px) {
+    main { width: calc(100% - 28px); margin: 20px auto 32px; }
+    .masthead { flex-direction: column; gap: 12px; }
+    .glossary dl { grid-template-columns: 1fr; }
+    .intro { padding: 12px; }
+    .card { padding: 10px; margin-top: 8px; }
+    .dashboard { margin-top: 14px; }
     .controls { padding: 12px; gap: 12px; }
     .snapshot-meta { width: 100%; margin: 0; text-align: left; }
-    .section-heading, .legend { padding-left: 12px; padding-right: 12px; }
-    .notice { margin-left: 12px; margin-right: 12px; }
+    .section-heading, .legend, .notice, .notice-actions { padding-left: 12px; padding-right: 12px; margin-left: 0; margin-right: 0; }
+    .notice, .notice-actions { margin-left: 12px; margin-right: 12px; }
+    .table-wrap { display: none; }
+    .cards { display: block; }
   }
 </style>
 </head>
 <body>
+<a class="skip" href="#results">Skip to results</a>
 <main>
   <header class="masthead">
     <div>
       <h1>Carry Desk</h1>
-      <p class="muted">Perpetual funding across exchanges, after trading fees.</p>
+      <p class="muted">Find a hedged perpetual pair: buy on one exchange and sell on another, then estimate the funding left after opening and closing fees.</p>
     </div>
     <label>
       <span class="control-label">Theme</span>
@@ -195,7 +255,14 @@
     </label>
   </header>
 
-  <section class="dashboard" aria-labelledby="view-heading">
+  <p id="demo-banner" class="banner" hidden>Synthetic demo data. These figures are invented for illustration. They are not live market quotes and not a trading recommendation.</p>
+
+  <section class="intro" aria-labelledby="intro-heading">
+    <h2 id="intro-heading">How to read this page</h2>
+    <p>If two exchanges pay different funding rates, long the cheaper venue and short the richer one. <strong>Carry</strong> is the estimated net return after opening and closing both legs. <strong>Farm</strong> is the cost of the same hedge per $1 million of volume. A negative farm cost means funding covers the fees.</p>
+  </section>
+
+  <section class="dashboard" aria-labelledby="view-heading" id="results" tabindex="-1">
     <form class="controls" id="controls">
       <fieldset>
         <legend>View</legend>
@@ -203,10 +270,12 @@
           <label><input type="radio" name="mode" value="carry" checked><span>Carry</span></label>
           <label><input type="radio" name="mode" value="farm"><span>Farm</span></label>
         </div>
+        <span class="hint">Carry ranks net return. Farm ranks volume cost.</span>
       </fieldset>
       <label>
         <span class="control-label">Hold hours</span>
-        <input id="hold" name="hold" type="number" min="0" step="any" value="72" required>
+        <input id="hold" name="hold" type="number" min="0.1" step="any" value="72" required>
+        <span class="hint">Press Enter or leave the field to apply.</span>
       </label>
       <fieldset>
         <legend>Fees</legend>
@@ -222,9 +291,10 @@
     </form>
     <div class="section-heading">
       <h2 id="view-heading">Ranked carry</h2>
-      <span id="count" role="status"></span>
+      <span id="count" role="status" aria-live="polite"></span>
     </div>
     <p id="notice" class="notice" role="alert" hidden></p>
+    <p class="notice-actions" id="retry-wrap" hidden><button type="button" id="retry">Retry now</button></p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Opportunity table">
       <table>
         <thead>
@@ -245,24 +315,46 @@
         </tbody>
       </table>
     </div>
-    <p class="legend">Persistence comes from collector polls and uses the collector’s hold time and fees. Suspect flags mark gross APR above 500% or capacity below $10,000. Assumed fees use a 5 bps fallback per venue.</p>
+    <div class="cards" id="cards" aria-live="polite">
+      <p class="empty">Loading opportunities…</p>
+    </div>
+    <p class="legend">Persistence comes from collector polls and uses the collector’s 72-hour taker ranking. Demo persistence is synthetic. Suspect flags mark gross APR above 500% or capacity below $10,000. Assumed fees use a 5 bps fallback per venue. These estimates ignore slippage, depth and future funding changes.</p>
   </section>
+
+  <details class="glossary">
+    <summary>Glossary</summary>
+    <dl>
+      <dt>Long</dt><dd>The venue where the hedge buys the perpetual.</dd>
+      <dt>Short</dt><dd>The venue where the hedge sells the perpetual.</dd>
+      <dt>Hold hours</dt><dd>How long the hedge is assumed to stay open. Carry starts at 72 hours. Farm starts at 4 hours.</dd>
+      <dt>Taker / maker</dt><dd>Taker fees assume you take liquidity. Maker fees assume resting orders fill.</dd>
+      <dt>Gross APR</dt><dd>The current funding spread, annualized, before fees.</dd>
+      <dt>Net after fees</dt><dd>Estimated return over the hold after opening and closing both legs.</dd>
+      <dt>Capacity</dt><dd>A size hint: 1% of the smaller venue’s open interest, in USD.</dd>
+      <dt>Persistence</dt><dd>How many collector polls in a row this pair stayed positive. Demo mode uses a labelled synthetic history.</dd>
+    </dl>
+  </details>
 </main>
 <script>
   const controls = document.querySelector("#controls");
   const hold = document.querySelector("#hold");
   const tbody = document.querySelector("#rows");
+  const cards = document.querySelector("#cards");
   const notice = document.querySelector("#notice");
+  const retryWrap = document.querySelector("#retry-wrap");
+  const retry = document.querySelector("#retry");
   const theme = document.querySelector("#theme");
+  const dashboard = document.querySelector(".dashboard");
   const holdByMode = { carry: 72, farm: 4 };
   const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
   const dollars = new Intl.NumberFormat("en-US", {
-    style: "currency", currency: "USD", maximumFractionDigits: 2
+    style: "currency", currency: "USD", maximumFractionDigits: 0
   });
   const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 2 });
   let mode = "carry";
   let request;
   let timer;
+  let lastGood = null;
 
   try {
     theme.value = localStorage.getItem("carrydesk-theme") || "system";
@@ -281,12 +373,36 @@
     return element;
   }
 
-  function badge(parent, text, title, className = "") {
+  function badge(parent, text, className = "") {
     const element = document.createElement("span");
     element.className = "badge " + className;
     element.textContent = text;
-    element.title = title;
     parent.append(element);
+  }
+
+  function resultValue(opp, data) {
+    return data.mode === "farm" ? opp.cost_per_m_volume : opp.net_over_hold;
+  }
+
+  function resultText(opp, data) {
+    const result = resultValue(opp, data);
+    if (result == null) return "—";
+    return data.mode === "farm" ? dollars.format(result) : percent.format(result);
+  }
+
+  function persistenceText(opp, data) {
+    if (opp.polls === 0) {
+      return data.demo ? "No synthetic streak" : "No current streak";
+    }
+    const label = data.demo ? "synthetic polls" : "polls";
+    return opp.polls + " " + label + " · " + number.format(opp.stable_hours) + " h";
+  }
+
+  function flagText(opp) {
+    const flags = [];
+    if (opp.fee_assumed) flags.push("Assumed fee");
+    if (opp.suspect) flags.push(opp.suspect_reasons.join(". ") || "Suspect");
+    return flags;
   }
 
   function renderRow(opp, data) {
@@ -295,54 +411,120 @@
     cell(row, opp.long_ex);
     cell(row, opp.short_ex);
     cell(row, opp.gross_apr == null ? "—" : percent.format(opp.gross_apr), "numeric");
-    const result = data.mode === "farm" ? opp.cost_per_m_volume : opp.net_over_hold;
-    const resultText = result == null ? "—"
-      : data.mode === "farm" ? dollars.format(result) : percent.format(result);
     const returnClass = opp.net_over_hold > 0 ? "gain" : opp.net_over_hold < 0 ? "loss" : "";
-    cell(row, resultText, "numeric result " + returnClass);
+    cell(row, resultText(opp, data), "numeric result " + returnClass);
     const fee = opp.fee_roundtrip == null ? "—" : number.format(opp.fee_roundtrip * 10000) + " bps";
     cell(row, fee, "numeric");
     cell(row, opp.capacity_usd == null ? "—" : dollars.format(opp.capacity_usd), "numeric");
-    const persistence = cell(row, "");
-    if (data.demo || opp.polls === 0) {
-      persistence.textContent = "—";
-      persistence.title = data.demo ? "Live history is disabled in demo mode." : "No positive streak at the latest collector poll.";
-    } else {
-      const polls = document.createElement("span");
-      polls.className = "streak";
-      polls.textContent = opp.polls + (opp.polls === 1 ? " poll" : " polls");
-      const span = document.createElement("span");
-      span.className = "detail";
-      span.textContent = "Stable for " + number.format(opp.stable_hours) + " h";
-      persistence.append(polls, span);
-    }
+    cell(row, persistenceText(opp, data));
     const flags = cell(row, "");
-    if (opp.fee_assumed) badge(flags, "Assumed fee", "A venue fee was missing. The 5 bps fallback was used.", "fee");
-    if (opp.suspect) badge(flags, "Suspect", opp.suspect_reasons.join(". "));
+    if (opp.fee_assumed) badge(flags, "Assumed fee", "fee");
+    if (opp.suspect) badge(flags, "Suspect");
+    if (!opp.fee_assumed && !opp.suspect) flags.textContent = "—";
     return row;
   }
 
+  function renderCard(opp, data) {
+    const card = document.createElement("article");
+    card.className = "card";
+    const header = document.createElement("header");
+    const title = document.createElement("h3");
+    title.textContent = opp.coin;
+    const result = document.createElement("strong");
+    result.className = "result " + (opp.net_over_hold > 0 ? "gain" : opp.net_over_hold < 0 ? "loss" : "");
+    result.textContent = resultText(opp, data);
+    result.setAttribute("aria-label", (data.mode === "farm" ? "Cost per $1M volume " : "Net after fees ")
+      + resultText(opp, data));
+    header.append(title, result);
+    const list = document.createElement("dl");
+    const rows = [
+      ["Long", opp.long_ex],
+      ["Short", opp.short_ex],
+      ["Gross APR", opp.gross_apr == null ? "—" : percent.format(opp.gross_apr)],
+      ["Round-trip fee", opp.fee_roundtrip == null ? "—" : number.format(opp.fee_roundtrip * 10000) + " bps"],
+      ["Capacity", opp.capacity_usd == null ? "—" : dollars.format(opp.capacity_usd)],
+      ["Persistence", persistenceText(opp, data), "wide"],
+    ];
+    for (const [label, value, extra] of rows) {
+      const wrap = document.createElement("div");
+      if (extra) wrap.className = extra;
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      wrap.append(dt, dd);
+      list.append(wrap);
+    }
+    card.append(header, list);
+    const flags = flagText(opp);
+    if (flags.length) {
+      const flagLine = document.createElement("p");
+      flagLine.className = "detail";
+      for (const flag of flags) badge(flagLine, flag, flag === "Assumed fee" ? "fee" : "");
+      card.append(flagLine);
+    }
+    return card;
+  }
+
+  function formatUpdated(iso) {
+    const date = new Date(iso);
+    return "Updated " + date.toLocaleString([], {
+      year: "numeric", month: "short", day: "numeric",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short"
+    });
+  }
+
+  function setBusy(busy) {
+    dashboard.setAttribute("aria-busy", busy ? "true" : "false");
+  }
+
   function render(data) {
+    lastGood = data;
     const isFarm = data.mode === "farm";
     document.querySelector("#view-heading").textContent = isFarm ? "Volume costs" : "Ranked carry";
     document.querySelector("#result-heading").textContent = isFarm ? "Cost per $1M volume" : "Net after fees";
     const source = document.querySelector("#source");
     source.textContent = data.demo ? "Demo · synthetic data" : "Live CoinMarketCap";
     source.classList.toggle("demo", data.demo);
+    document.querySelector("#demo-banner").hidden = !data.demo;
+    document.title = data.demo ? "Carry Desk demo · synthetic data" : "Carry Desk";
     const updated = document.querySelector("#updated");
     updated.dateTime = data.updated_at;
-    updated.textContent = "Updated " + new Date(data.updated_at).toLocaleTimeString([], {
-      hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short"
-    });
+    updated.textContent = formatUpdated(data.updated_at);
     const rows = data.opportunities.map(opp => renderRow(opp, data));
+    const cardNodes = data.opportunities.map(opp => renderCard(opp, data));
     if (!rows.length) {
       const empty = document.createElement("tr");
-      cell(empty, "No eligible cross-exchange pairs in this snapshot.", "empty").colSpan = 9;
+      cell(empty, "No eligible cross-exchange pairs in this snapshot. Try a longer hold or maker fees.", "empty").colSpan = 9;
       rows.push(empty);
+      const emptyCard = document.createElement("p");
+      emptyCard.className = "empty";
+      emptyCard.textContent = "No eligible cross-exchange pairs in this snapshot. Try a longer hold or maker fees.";
+      cardNodes.push(emptyCard);
     }
     tbody.replaceChildren(...rows);
+    cards.replaceChildren(...cardNodes);
     const count = data.opportunities.length;
-    document.querySelector("#count").textContent = count + (count === 1 ? " pair" : " pairs");
+    document.querySelector("#count").textContent = count + (count === 1 ? " pair" : " pairs")
+      + " · " + data.hold_hours + "h " + data.fees;
+    if (data.stale) {
+      notice.textContent = "Showing a stale snapshot from " + formatUpdated(data.updated_at).replace(/^Updated /, "")
+        + ". A newer refresh did not succeed.";
+      notice.hidden = false;
+      retryWrap.hidden = false;
+    } else {
+      notice.hidden = true;
+      retryWrap.hidden = true;
+    }
+  }
+
+  function friendlyError(error) {
+    const message = error && error.message ? error.message : "";
+    if (!message || message === "Failed to fetch" || message.startsWith("Unexpected token")
+        || message.startsWith("JSON")) {
+      return "Market data could not be refreshed.";
+    }
+    return message;
   }
 
   async function refresh() {
@@ -350,27 +532,45 @@
     if (request) request.abort();
     const current = new AbortController();
     request = current;
+    setBusy(true);
+    if (!lastGood) {
+      document.querySelector("#source").textContent = "Loading market data";
+    }
     try {
       if (!Number.isFinite(hold.valueAsNumber) || hold.valueAsNumber <= 0) {
         throw new Error("Enter a hold time greater than zero.");
       }
       const params = new URLSearchParams(new FormData(controls));
       const response = await fetch("/api/opps?" + params, { signal: current.signal });
-      const data = await response.json();
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("Market data could not be refreshed.");
+      }
       if (!response.ok) throw new Error(data.error || "Market data could not be refreshed.");
       if (request !== current) return;
       render(data);
-      notice.hidden = true;
     } catch (error) {
-      if (request !== current) return;
-      notice.textContent = error.message;
+      if (error.name === "AbortError" || request !== current) return;
+      const validation = error.message === "Enter a hold time greater than zero.";
+      notice.textContent = lastGood && !validation
+        ? "Showing a stale snapshot. " + friendlyError(error)
+        : friendlyError(error);
       notice.hidden = false;
-      if (!document.querySelector("#updated").dateTime) {
+      retryWrap.hidden = false;
+      if (!lastGood) {
         document.querySelector("#source").textContent = "Awaiting market data";
         tbody.rows[0].cells[0].textContent = "Waiting for the first snapshot.";
+        cards.replaceChildren(Object.assign(document.createElement("p"), {
+          className: "empty", textContent: "Waiting for the first snapshot."
+        }));
       }
     } finally {
-      if (request === current) timer = setTimeout(refresh, 60000);
+      if (request === current) {
+        setBusy(false);
+        timer = setTimeout(refresh, 60000);
+      }
     }
   }
 
@@ -386,6 +586,7 @@
     event.preventDefault();
     refresh();
   });
+  retry.addEventListener("click", refresh);
   refresh();
 </script>
 </body>

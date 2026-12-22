@@ -56,13 +56,18 @@ def poll(history, markets, args, send, last_sent, timestamp):
 
 
 def run(args, load):
-    if not os.environ.get("CMC_PRO_API_KEY"):
+    demo = getattr(args, "demo", False)
+    if demo:
+        print("# DEMO: synthetic data, not live market data", flush=True)
+    elif not os.environ.get("CMC_PRO_API_KEY"):
         raise SystemExit("Set CMC_PRO_API_KEY to watch live markets.")
     send = telegram_sender() if args.live else None
     last_sent = {}
     print(f"Watching every {args.interval:g}s ({'live Telegram' if args.live else 'dry-run'}).", flush=True)
+    history_path = ":memory:" if demo else store.HISTORY_PATH
+    snapshots = None if demo else store.SNAPSHOT_DIR
     try:
-        with store.History() as history:
+        with store.History(history_path, snapshots) as history:
             while True:
                 start = time.monotonic()
                 try:

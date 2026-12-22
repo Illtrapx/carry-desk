@@ -20,9 +20,10 @@ def table(headers, rows):
     return "\n".join([line(headers), line(["-" * x for x in w])] + [line(r) for r in rows])
 
 
-def load(demo=False, exchanges=None, pairs=500, report=None):
+def load(demo=False, exchanges=None, pairs=500, report=None, quiet=False):
     if demo:
-        print("# DEMO: synthetic data, not live market data", file=sys.stderr)
+        if not quiet:
+            print("# DEMO: synthetic data, not live market data", file=sys.stderr)
         markets = sample.build()
         if report is not None:
             for perp in markets[0]:
@@ -78,7 +79,9 @@ def require_default_intervals(report):
         raise ScanFailed("Default venue interval lookup failed for " + ", ".join(failed))
 
 
-def watched_markets():
+def watched_markets(demo=False):
+    if demo:
+        return load(demo=True, quiet=True)
     report = ScanReport()
     try:
         markets = load(report=report)
@@ -101,6 +104,26 @@ def scan_opportunities(report, demo=False, exchanges=None, pairs=500, **rank_opt
     return opps
 
 
+def positive_hold(value):
+    try:
+        hours = float(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError("hold hours must be a finite number greater than zero") from None
+    if not math.isfinite(hours) or hours <= 0:
+        raise argparse.ArgumentTypeError("hold hours must be a finite number greater than zero")
+    return hours
+
+
+def positive_top(value):
+    try:
+        top = int(value)
+    except (TypeError, ValueError):
+        raise argparse.ArgumentTypeError("top must be at least 1") from None
+    if top < 1:
+        raise argparse.ArgumentTypeError("top must be at least 1")
+    return top
+
+
 def run(args, farm):
     intervals = None
     if args.intervals:
@@ -109,18 +132,15 @@ def run(args, farm):
     options = dict(hold_hours=args.hold, top=args.top, intervals=intervals, min_oi=args.min_oi,
                    min_vol=args.min_vol, min_capacity=args.min_capacity, maker=args.maker,
                    include_uncertain=args.include_uncertain)
-    if farm:
-        opps = engine.rank(*load(args.demo, args.exchanges, args.pairs), **options)
-    else:
-        report = ScanReport()
-        opps = []
-        try:
-            opps = scan_opportunities(report, args.demo, args.exchanges, args.pairs, **options)
-        except ScanFailed as exc:
-            print(f"Scan failed. {exc}", file=sys.stderr)
-            raise SystemExit(1) from None
-        finally:
-            print(report.summary(len(opps)), file=sys.stderr)
+    report = ScanReport()
+    opps = []
+    try:
+        opps = scan_opportunities(report, args.demo, args.exchanges, args.pairs, **options)
+    except ScanFailed as exc:
+        print(f"{'Farm' if farm else 'Scan'} failed. {exc}", file=sys.stderr)
+        raise SystemExit(1) from None
+    finally:
+        print(report.summary(len(opps)), file=sys.stderr)
     rows = engine.opportunity_rows(opps)
     if args.json:
         path = Path(args.json)
@@ -182,7 +202,7 @@ def probe(args):
     rows = []
     for mp in d["market_pairs"]:
         rep = (mp.get("exchange_reported_quotes") or [{}])[0]
-        usd = (mp.get("quotes") or [{}])[0]
+        usd = next((q for q in mp.get("quotes") or [] if q.get("convert_symbol") == "USD"), {})
         rows.append([mp["exchange"]["exchange_slug"], mp["market_pair_symbol"], rep.get("funding_rate"),
                      rep.get("index_basis"), usd.get("open_interest"), usd.get("price"),
                      usd.get("volume_24h"), usd.get("convert_symbol"), rep.get("last_updated")])
@@ -201,6 +221,19 @@ def probe(args):
     print(f"\n{cmc.credits} credits used. Raw evidence saved in ./evidence/")
 
 
+def show_history():
+    streaks = store.read_persistence()
+    if not streaks:
+        print("No collector streaks yet. Run collect, watch, or scan --json to record live polls.")
+        return
+    rows = sorted(streaks.items(), key=lambda item: (-item[1].polls, item[0]))
+    print(table(
+        ["coin", "long", "short", "polls", "stable h"],
+        [[coin, long_ex, short_ex, streak.polls, f"{streak.stable_hours:.2f}"]
+         for (coin, long_ex, short_ex), streak in rows],
+    ))
+
+
 def main():
     p = argparse.ArgumentParser(prog="carrydesk", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -209,6 +242,7 @@ def main():
     pr.add_argument("--coin", default="BTC")
     dashboard = sub.add_parser("serve", help="open a local dashboard at http://127.0.0.1:8000")
     dashboard.add_argument("--host", default=server.HOST, help="address to bind (default: %(default)s)")
+    dashboard.add_argument("--port", type=int, default=server.PORT, help="port to bind (default: %(default)s)")
     dashboard.add_argument("--cache-ttl", type=int, default=server.REFRESH_SECONDS,
                            help="seconds between upstream refreshes (default: %(default)s)")
     dashboard.add_argument("--no-record", action="store_true", default=True,
@@ -224,17 +258,20 @@ def main():
     watch.add_argument("--min-persist", type=int, default=2, help="consecutive positive snapshots")
     watch.add_argument("--cooldown", type=float, default=3600, help="seconds between alerts for the same pair")
     watch.add_argument("--once", action="store_true", help="poll once and exit")
+    watch.add_argument("--demo", action="store_true", help="synthetic data, no API key; dry-run only")
     delivery = watch.add_mutually_exclusive_group()
     delivery.add_argument("--live", action="store_true", help="send qualifying alerts via Telegram")
     delivery.add_argument("--dry-run", action="store_true", help="print qualifying alerts (default)")
+    sub.add_parser("history", help="print current collector streaks from history.db")
     for name, hold in (("scan", 72.0), ("farm", 4.0)):
-        s = sub.add_parser(name)
+        s = sub.add_parser(name, help="rank carry after fees" if name == "scan"
+                           else "rank the cost of generating $1M of volume")
         s.add_argument("--demo", action="store_true", help="synthetic data, no API key")
         s.add_argument("--exchanges", type=int,
                        help="use top-N by volume (default: Binance, Bybit and Hyperliquid)")
         s.add_argument("--pairs", type=int, default=500, help="max pairs per exchange (1 credit / 250)")
-        s.add_argument("--hold", type=float, default=hold, help="hours each position is held")
-        s.add_argument("--top", type=int, default=20)
+        s.add_argument("--hold", type=positive_hold, default=hold, help="hours each position is held")
+        s.add_argument("--top", type=positive_top, default=20)
         s.add_argument("--min-oi", type=float, default=2e6)
         s.add_argument("--min-vol", type=float, default=5e6)
         s.add_argument("--min-capacity", type=float, default=0.0, help="min USD size per leg (1%% of min OI)")
@@ -243,27 +280,43 @@ def main():
         s.add_argument("--intervals", help='JSON file {"exchange_slug": funding_interval_hours}')
         s.add_argument("--json", help="also write results to this JSON file")
     args = p.parse_args()
-    if args.cmd == "calibrate":
-        calibrate.run()
-    elif args.cmd == "probe":
-        probe(args)
-    elif args.cmd == "collect":
-        from . import collector
+    try:
+        if args.cmd == "calibrate":
+            calibrate.run()
+        elif args.cmd == "probe":
+            probe(args)
+        elif args.cmd == "history":
+            show_history()
+        elif args.cmd == "collect":
+            from . import collector
 
-        if args.interval < 1:
-            p.error("--interval must be at least 1 second")
-        collector.run(args.interval, args.out, scan_opportunities, save_collector_snapshot)
-    elif args.cmd == "watch":
-        from .watch import run as watch_markets
+            if args.interval < 1:
+                p.error("--interval must be at least 1 second")
+            collector.run(args.interval, args.out, scan_opportunities, save_collector_snapshot)
+        elif args.cmd == "watch":
+            from .watch import run as watch_markets
 
-        if not all(map(math.isfinite, (args.interval, args.alert_net, args.min_capacity, args.cooldown))):
-            p.error("watch thresholds must be finite")
-        if args.interval <= 0 or min(args.min_capacity, args.min_persist, args.cooldown) < 0:
-            p.error("interval must be positive and capacity, persistence and cooldown nonnegative")
-        watch_markets(args, watched_markets)
-    elif args.cmd == "serve":
-        if args.cache_ttl < 1:
-            p.error("--cache-ttl must be at least 1 second")
-        server.serve(lambda: load(demo=args.demo), demo=args.demo, host=args.host, cache_ttl=args.cache_ttl)
-    else:
-        run(args, farm=args.cmd == "farm")
+            if args.demo and args.live:
+                p.error("--demo cannot send Telegram alerts")
+            if not all(map(math.isfinite, (args.interval, args.alert_net, args.min_capacity, args.cooldown))):
+                p.error("watch thresholds must be finite")
+            if args.interval <= 0 or min(args.min_capacity, args.min_persist, args.cooldown) < 0:
+                p.error("interval must be positive and capacity, persistence and cooldown nonnegative")
+            watch_markets(args, lambda: watched_markets(demo=args.demo))
+        elif args.cmd == "serve":
+            if args.cache_ttl < 1:
+                p.error("--cache-ttl must be at least 1 second")
+            if not 1 <= args.port <= 65535:
+                p.error("--port must be between 1 and 65535")
+            server.serve(lambda: load(demo=args.demo, quiet=True), demo=args.demo, host=args.host,
+                         port=args.port, cache_ttl=args.cache_ttl)
+        else:
+            run(args, farm=args.cmd == "farm")
+    except CMCError as exc:
+        print(exc, file=sys.stderr)
+        raise SystemExit(1) from None
+    except OSError as exc:
+        if args.cmd != "serve":
+            raise
+        print(f"Could not start the dashboard ({exc}).", file=sys.stderr)
+        raise SystemExit(1) from None

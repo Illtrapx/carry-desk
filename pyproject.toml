@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "carry-desk"
+version = "0.1.0"
+description = "Compare perpetual funding across Binance, Bybit and Hyperliquid after fees."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+carrydesk = "carrydesk.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["carrydesk*"]
+
+[tool.setuptools.package-data]
+carrydesk = ["dashboard.html"]
