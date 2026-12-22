@@ -44,7 +44,10 @@ class DashboardTests(unittest.TestCase):
             return response.read()
 
     def test_modes_share_market_refresh_and_keep_suspect_rows(self):
-        self.assertIn(b"<title>Carry Desk</title>", self.request("/"))
+        page = self.request("/")
+        self.assertIn(b"<title>Carry Desk</title>", page)
+        self.assertIn(b"How to read this page", page)
+        self.assertIn(b"Synthetic demo data", page)
         with patch("carrydesk.server.time.monotonic", return_value=100) as clock:
             carry = json.loads(self.request("/api/opps"))
             farm = json.loads(self.request("/api/opps?mode=farm&hold=6&fees=maker"))
@@ -95,6 +98,17 @@ class DashboardTests(unittest.TestCase):
                     self.assertNotIn(secret.encode(), response.read())
             failed.assert_called_once()
 
+    def test_refresh_failure_keeps_the_last_snapshot_and_marks_it_stale(self):
+        with patch("carrydesk.server.time.monotonic", return_value=100) as clock:
+            original = json.loads(self.request("/api/opps"))
+            self.assertFalse(original["stale"])
+            self.dashboard.load = lambda: (_ for _ in ()).throw(CMCError("down"))
+            clock.return_value = 160
+            stale = json.loads(self.request("/api/opps?mode=farm"))
+            self.assertTrue(stale["stale"])
+            self.assertEqual(stale["updated_at"], original["updated_at"])
+            self.assertEqual(stale["opportunities"][0]["coin"], original["opportunities"][0]["coin"])
+
     def test_only_dashboard_and_opportunity_feed_are_public(self):
         base = f"http://127.0.0.1:{self.server.server_port}"
         for request, status in ((Request(base + "/api/opps", method="POST"), 405),
@@ -132,3 +146,23 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(counts(), before_counts)
         with History(self.db, read_only=True) as history:
             self.assertEqual(history.persistence(), before)
+
+    def test_demo_mode_labels_synthetic_streaks_without_writing_history(self):
+        from carrydesk.sample import build
+
+        dashboard = Dashboard(build, demo=True, history_path=self.db)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler_for(dashboard))
+        self.addCleanup(server.server_close)
+        thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+        with urlopen(f"http://127.0.0.1:{server.server_port}/api/opps", timeout=3) as response:
+            data = json.loads(response.read())
+        self.assertTrue(data["demo"])
+        self.assertFalse(data["stale"])
+        self.assertTrue(data["opportunities"])
+        self.assertGreaterEqual(data["opportunities"][0]["polls"], 1)
+        self.assertFalse(self.db.exists())
+        venues = {row["long_ex"] for row in data["opportunities"]} | {row["short_ex"] for row in data["opportunities"]}
+        self.assertTrue(venues <= {"binance", "bybit", "hyperliquid"})

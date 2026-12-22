@@ -36,7 +36,13 @@ How long does a funding spread need to last to cover fees? Carry Desk compares p
 
 ## 90-second demo
 
-Open two terminals in the repo with `CMC_PRO_API_KEY` already set. Start the dashboard in the first terminal before recording.
+For a keyless walkthrough, start the labelled demo dashboard before recording:
+
+```sh
+python3 -m carrydesk serve --demo
+```
+
+For a live walkthrough, open two terminals in the repo with `CMC_PRO_API_KEY` already set. Start the dashboard in the first terminal before recording.
 
 ```sh
 python3 -m carrydesk serve

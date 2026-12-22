@@ -66,7 +66,7 @@ class Tools:
             return tool_error("Coin must be a nonempty symbol.")
         if monotonic() >= self.refresh_after:
             try:
-                self.markets = load(demo=self.demo)
+                self.markets = load(demo=self.demo, quiet=True)
             except (CMCError, OSError, ValueError, KeyError, TypeError):
                 self.markets = None
             finally:
@@ -104,7 +104,7 @@ def reply(request, tools):
         result = {
             "protocolVersion": requested if requested in SUPPORTED else VERSION,
             "capabilities": {"tools": {}},
-            "serverInfo": {"name": "carry-desk", "version": "1.0.0"},
+            "serverInfo": {"name": "carry-desk", "version": "0.1.0"},
         }
     elif method == "tools/list":
         result = {"tools": TOOLS}

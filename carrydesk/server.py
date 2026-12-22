@@ -30,6 +30,19 @@ class MarketUnavailable(RuntimeError):
     pass
 
 
+def demo_streaks(perps, fees, timestamp):
+    """Build labelled synthetic persistence from repeated fixture rankings."""
+    history = store.History(":memory:", snapshots=None)
+    history.__enter__()
+    try:
+        rows = engine.opportunity_rows(rank(perps, fees))
+        for offset in (7200, 3600, 0):
+            history.record(timestamp - offset, rows)
+        return history.persistence()
+    finally:
+        history.__exit__(None, None, None)
+
+
 class Dashboard:
     def __init__(self, load, demo=False, history_path=store.HISTORY_PATH,
                  cache_ttl=REFRESH_SECONDS):
@@ -39,6 +52,7 @@ class Dashboard:
         self.lock = Lock()
         self.cache_ttl = cache_ttl
         self.cached = None
+        self.stale = False
         self.refresh_after = -math.inf
 
     def market_snapshot(self):
@@ -47,8 +61,10 @@ class Dashboard:
             if time.monotonic() >= self.refresh_after:
                 try:
                     self.cached = self.refresh()
+                    self.stale = False
                 except (CMCError, OSError, sqlite3.Error, ValueError, KeyError, TypeError, OverflowError):
-                    self.cached = None
+                    # Keep the last good snapshot so the dashboard can mark it stale.
+                    self.stale = self.cached is not None
                 finally:
                     # During an outage, callers share the same retry window.
                     self.refresh_after = time.monotonic() + self.cache_ttl
@@ -62,7 +78,10 @@ class Dashboard:
 
     def opportunities(self, mode, hold, maker):
         perps, fees, timestamp = self.market_snapshot()
-        streaks = {} if self.demo else store.read_persistence(self.history_path)
+        if self.demo:
+            streaks = demo_streaks(perps, fees, timestamp)
+        else:
+            streaks = store.read_persistence(self.history_path)
         rows = engine.opportunity_rows(rank(perps, fees, hold, maker))
         for row in rows:
             pair = (row["coin"], row["long_ex"], row["short_ex"])
@@ -74,11 +93,13 @@ class Dashboard:
                 reasons.append("Capacity below $10,000")
             row["suspect"] = bool(reasons)
             row["suspect_reasons"] = reasons
+        age = max(0.0, time.time() - timestamp)
         return {
             "mode": mode,
             "hold_hours": hold,
             "fees": "maker" if maker else "taker",
             "demo": self.demo,
+            "stale": self.stale or age > max(self.cache_ttl * 2, REFRESH_SECONDS * 2),
             "updated_at": datetime.fromtimestamp(timestamp, timezone.utc).isoformat(),
             "opportunities": rows,
         }
@@ -172,10 +193,12 @@ def handler_for(dashboard):
     return Handler
 
 
-def serve(load, demo=False, host=HOST, cache_ttl=REFRESH_SECONDS):
+def serve(load, demo=False, host=HOST, cache_ttl=REFRESH_SECONDS, port=PORT):
     dashboard = Dashboard(load, demo, cache_ttl=cache_ttl)
-    with ThreadingHTTPServer((host, PORT), handler_for(dashboard)) as server:
-        print(f"Carry Desk{' demo' if demo else ''} running at http://{host}:{PORT}", flush=True)
+    with ThreadingHTTPServer((host, port), handler_for(dashboard)) as server:
+        print(f"Carry Desk{' demo' if demo else ''} running at http://{host}:{port}", flush=True)
+        if demo:
+            print("# DEMO: synthetic data, not live market data", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

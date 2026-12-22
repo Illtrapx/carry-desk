@@ -41,8 +41,8 @@ class Persistence:
 
 
 class History:
-    def __init__(self, path=HISTORY_PATH, snapshots=SNAPSHOT_DIR, *, read_only=False):
-        self.path = path
+    def __init__(self, path=None, snapshots=SNAPSHOT_DIR, *, read_only=False):
+        self.path = HISTORY_PATH if path is None else path
         self.read_only = read_only
         self.snapshots = Path(snapshots) if snapshots is not None else None
 
@@ -156,8 +156,9 @@ class History:
         return streaks
 
 
-def read_persistence(path=HISTORY_PATH):
+def read_persistence(path=None):
     """Read existing collector history. A missing database has no streaks."""
+    path = HISTORY_PATH if path is None else path
     try:
         with History(path, read_only=True) as history:
             return history.persistence()
